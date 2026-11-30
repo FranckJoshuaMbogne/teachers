@@ -1,0 +1,165 @@
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
+from django.db import transaction
+from ninja import Router, Schema, Status
+from ninja.errors import HttpError
+from ninja.throttling import AnonRateThrottle
+
+from apps.audit import services as audit
+from apps.core import events
+
+from . import services
+from .auth import any_user
+from .models import User
+from .services import AuthError
+
+router = Router(tags=["auth"])
+
+# Limite par adresse IP, en plus du verrouillage par compte (devinette de PIN ou de matricule).
+login_throttle = [AnonRateThrottle("20/m")]
+
+
+class TokenOut(Schema):
+    token: str
+    role: str
+    display_name: str
+
+
+class MessageOut(Schema):
+    detail: str
+
+
+class ParentRegisterIn(Schema):
+    first_name: str
+    last_name: str
+    phone: str
+    email: str = ""
+    password: str
+
+
+class PhoneIn(Schema):
+    phone: str
+
+
+class OtpVerifyIn(Schema):
+    phone: str
+    code: str
+
+
+class ParentLoginIn(Schema):
+    phone: str
+    password: str
+
+
+class PinLoginIn(Schema):
+    identifier: str  # matricule (élève) ou téléphone (tuteur)
+    pin: str
+
+
+class MeOut(Schema):
+    id: int
+    role: str
+    first_name: str
+    last_name: str
+    phone: str | None
+    matricule: str | None
+    status: str
+
+
+def _token(user: User) -> dict:
+    return {"token": services.issue_token(user), "role": user.role,
+            "display_name": user.get_full_name() or user.username}
+
+
+@router.post("/parent/register", response={201: MessageOut}, auth=None, throttle=login_throttle)
+def parent_register(request, data: ParentRegisterIn):
+    from apps.profiles.services import create_parent_profile
+
+    phone = services.normalize_phone(data.phone)
+    if User.objects.filter(phone=phone).exists():
+        raise AuthError("Un compte existe déjà avec ce numéro.")
+    try:
+        validate_password(data.password)
+    except ValidationError as exc:
+        raise AuthError(" ".join(exc.messages)) from exc
+    with transaction.atomic():
+        user = User.objects.create_user(
+            username=phone, password=data.password, phone=phone, email=data.email.strip(),
+            first_name=data.first_name.strip(), last_name=data.last_name.strip(), role=User.Role.PARENT,
+        )
+        create_parent_profile(user)
+        events.publish(events.PARENT_REGISTERED, {"parent_user_id": user.pk})
+    services.request_otp(phone)
+    return Status(201, {"detail": "Compte créé. Saisissez le code reçu par SMS pour vérifier votre numéro."})
+
+
+@router.post("/parent/otp/resend", response=MessageOut, auth=None, throttle=login_throttle)
+def otp_resend(request, data: PhoneIn):
+    phone = services.normalize_phone(data.phone)
+    if User.objects.filter(phone=phone, role=User.Role.PARENT, phone_verified=False).exists():
+        services.request_otp(phone)
+    # Même réponse dans tous les cas : on ne révèle pas quels numéros sont inscrits.
+    return {"detail": "Si ce numéro attend une vérification, un nouveau code a été envoyé."}
+
+
+@router.post("/parent/verify-otp", response=TokenOut, auth=None, throttle=login_throttle)
+def parent_verify_otp(request, data: OtpVerifyIn):
+    phone = services.normalize_phone(data.phone)
+    user = User.objects.filter(phone=phone, role=User.Role.PARENT).first()
+    if user is None:
+        raise AuthError("Code expiré ou introuvable. Demandez un nouveau code.")
+    services.verify_otp(phone, data.code.strip())
+    user.phone_verified = True
+    user.save(update_fields=["phone_verified"])
+    return _token(user)
+
+
+@router.post("/parent/login", response=TokenOut, auth=None, throttle=login_throttle)
+def parent_login(request, data: ParentLoginIn):
+    phone = services.normalize_phone(data.phone)
+    user = User.objects.filter(phone=phone, role=User.Role.PARENT).first()
+    if user is None or not user.check_password(data.password):
+        if user:
+            audit.log(audit.LOGIN_FAILED, target=user, request=request, metadata={"method": "password"})
+        raise AuthError("Numéro ou mot de passe incorrect.")
+    if not user.phone_verified:
+        raise AuthError("Numéro non vérifié. Saisissez le code reçu par SMS.")
+    if reason := services.access_block_reason(user):
+        raise HttpError(403, reason)
+    return _token(user)
+
+
+@router.post("/learner/login", response=TokenOut, auth=None, throttle=login_throttle)
+def learner_login(request, data: PinLoginIn):
+    ident = data.identifier.strip().upper().replace(" ", "")
+    if not ident.startswith(services.MATRICULE_PREFIX):
+        ident = services.MATRICULE_PREFIX + ident
+    user = User.objects.filter(matricule=ident, role=User.Role.LEARNER).first()
+    if user is None:
+        raise AuthError("Identifiant ou PIN incorrect.")
+    services.check_pin(user, data.pin.strip(), request)
+    if reason := services.access_block_reason(user):
+        raise HttpError(403, reason)
+    return _token(user)
+
+
+@router.post("/tutor/login", response=TokenOut, auth=None, throttle=login_throttle)
+def tutor_login(request, data: PinLoginIn):
+    try:
+        phone = services.normalize_phone(data.identifier)
+    except AuthError:
+        raise AuthError("Identifiant ou PIN incorrect.") from None
+    user = User.objects.filter(phone=phone, role=User.Role.TUTOR).first()
+    if user is None:
+        raise AuthError("Identifiant ou PIN incorrect.")
+    services.check_pin(user, data.pin.strip(), request)
+    if reason := services.access_block_reason(user):
+        raise HttpError(403, reason)
+    return _token(user)
+
+
+@router.get("/me", response=MeOut, auth=any_user)
+def me(request):
+    u = request.user
+    return {"id": u.pk, "role": u.role, "first_name": u.first_name, "last_name": u.last_name,
+            "phone": u.phone, "matricule": u.matricule, "status": u.status}

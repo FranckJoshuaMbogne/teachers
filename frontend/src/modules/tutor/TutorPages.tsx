@@ -1,0 +1,76 @@
+import { useEffect, useState } from "react";
+
+import { ErrorNote, PinReveal, Shell } from "../../components/ui";
+import { api, ApiError } from "../../lib/api";
+
+interface TutorMe {
+  first_name: string;
+  validation_status: string;
+  default_share_percent: number;
+}
+
+interface TutorLearner {
+  id: number;
+  first_name: string;
+  last_name: string;
+  matricule: string;
+  level: string;
+  subjects: string[];
+  neighborhood: string | null;
+  parent_suspended: boolean;
+}
+
+export function TutorHome() {
+  const [me, setMe] = useState<TutorMe | null>(null);
+  const [learners, setLearners] = useState<TutorLearner[]>([]);
+  const [reveal, setReveal] = useState<{ matricule: string; pin: string } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    api<TutorMe>("/tutor/me").then(setMe).catch(() => {});
+    api<TutorLearner[]>("/tutor/learners").then(setLearners).catch(() => {});
+  }, []);
+
+  const resetPin = async (lr: TutorLearner) => {
+    if (!window.confirm(`Générer un nouveau PIN pour ${lr.first_name} ? L'ancien ne marchera plus.`)) return;
+    setError(null);
+    try {
+      setReveal(await api<{ matricule: string; pin: string }>(`/tutor/learners/${lr.id}/reset-pin`, "POST", {}));
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "Erreur.");
+    }
+  };
+
+  return (
+    <Shell title={me ? `Bonjour ${me.first_name}` : "Espace tuteur"}>
+      {me && me.validation_status !== "validated" && (
+        <p className="notice">Votre profil est en cours de validation par Teachers.</p>
+      )}
+      <section>
+        <h2>Mes élèves</h2>
+        <ErrorNote message={error} />
+        {learners.length === 0 && <p className="muted">Aucun élève affecté pour l'instant.</p>}
+        <ul className="list">
+          {learners.map((lr) => (
+            <li key={lr.id} className="card learner">
+              <div>
+                <strong>
+                  {lr.first_name} {lr.last_name}
+                </strong>
+                <span className="muted">
+                  {lr.level} · {lr.neighborhood ?? "quartier à préciser"}
+                </span>
+              </div>
+              <p className="small">{lr.subjects.join(", ")}</p>
+              {lr.parent_suspended && <p className="small error">Accès suspendu par l'administration : séances en pause.</p>}
+              <button className="secondary small-btn" onClick={() => resetPin(lr)}>
+                Réinitialiser le PIN
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+      {reveal && <PinReveal {...reveal} onClose={() => setReveal(null)} />}
+    </Shell>
+  );
+}
