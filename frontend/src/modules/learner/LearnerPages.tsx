@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 
 import { HelpButton, Shell } from "../../components/ui";
 import { api, LearnerDiagnostic } from "../../lib/api";
+import { NextSessionCard, SessionList } from "../calendar/CalendarPages";
 import { ScoreBars } from "../diagnostics/DiagnosticPages";
 
 interface AvailableTest {
@@ -88,7 +89,12 @@ export function LearnerHome() {
 
           <section>
             <h2>Prochain cours</h2>
-            <div className="card placeholder">Ton calendrier et ton plan de progression arrivent avec les prochains lots.</div>
+            <NextSessionCard who="learner" />
+          </section>
+
+          <section>
+            <h2>Mon calendrier</h2>
+            <SessionList days={14} compact />
           </section>
         </>
       )}

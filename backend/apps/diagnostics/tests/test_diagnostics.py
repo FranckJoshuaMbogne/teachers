@@ -5,7 +5,7 @@ import pytest
 from django.test import Client
 
 from apps.accounts.models import User
-from apps.core.sms import MemorySmsBackend
+from conftest import last_code
 from apps.diagnostics.models import Question
 from apps.matching.models import Assignment
 from apps.profiles.models import Learner
@@ -24,8 +24,8 @@ def call(client, method, url, data=None, token=None):
 
 def parent_with_child(client, phone="699112233"):
     call(client, "post", "/auth/parent/register", {"first_name": "Mireille", "last_name": "M", "phone": phone,
-                                                   "password": "Douala-2026!"})
-    code = re.search(r"\b(\d{6})\b", MemorySmsBackend.outbox[-1][1]).group(1)
+                                                   "email": f"p{phone}@example.cm", "password": "Douala-2026!"})
+    code = last_code()
     token = call(client, "post", "/auth/parent/verify-otp", {"phone": phone, "code": code}).json()["token"]
     level = Level.objects.get(subsystem__code="FR", code="3E")
     body = call(client, "post", "/parent/learners", {

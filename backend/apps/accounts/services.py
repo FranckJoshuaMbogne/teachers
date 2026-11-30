@@ -10,6 +10,7 @@ from datetime import timedelta
 import jwt
 from django.conf import settings
 from django.contrib.auth.hashers import check_password, make_password
+from django.core.mail import send_mail
 from django.db import transaction
 from django.utils import timezone
 
@@ -42,6 +43,18 @@ def normalize_phone(raw: str) -> str:
     if not re.fullmatch(r"2376\d{8}", digits):
         raise AuthError("Numéro de téléphone camerounais invalide (9 chiffres commençant par 6).")
     return "+" + digits
+
+
+def normalize_email(raw: str) -> str:
+    from django.core.exceptions import ValidationError
+    from django.core.validators import validate_email
+
+    email = (raw or "").strip().lower()
+    try:
+        validate_email(email)
+    except ValidationError:
+        raise AuthError("Adresse e-mail invalide.") from None
+    return email
 
 
 # --- Matricule et PIN ------------------------------------------------------
@@ -174,6 +187,7 @@ def reactivate_tutor(*, actor: User, tutor: User, request=None) -> None:
 # --- OTP SMS ---------------------------------------------------------------
 
 def request_otp(phone: str, purpose: str = PhoneOTP.Purpose.VERIFY_PHONE) -> None:
+    """Envoie un code de vérification à 6 chiffres (par e-mail ou SMS selon VERIFICATION_CHANNEL)."""
     recent = PhoneOTP.objects.filter(phone=phone, created_at__gte=timezone.now() - timedelta(seconds=60))
     if recent.exists():
         raise AuthError("Un code vient d'être envoyé. Patientez une minute avant d'en demander un autre.")
@@ -182,8 +196,24 @@ def request_otp(phone: str, purpose: str = PhoneOTP.Purpose.VERIFY_PHONE) -> Non
         phone=phone, purpose=purpose, code_hash=make_password(code),
         expires_at=timezone.now() + timedelta(minutes=settings.OTP_TTL_MINUTES),
     )
-    send_sms(phone, f"Teachers : votre code de vérification est {code}. Il expire dans "
-                    f"{settings.OTP_TTL_MINUTES} minutes.")
+    message = (f"Teachers : votre code de vérification est {code}. "
+               f"Il expire dans {settings.OTP_TTL_MINUTES} minutes.")
+    if settings.VERIFICATION_CHANNEL == "sms":
+        send_sms(phone, message)
+        return
+    user = User.objects.filter(phone=phone).first()
+    if user is None or not user.email:
+        raise AuthError("Aucune adresse e-mail pour envoyer le code.")
+    send_mail("Votre code Teachers", message + "\n\nSi vous n'avez rien demandé, ignorez cet e-mail.",
+              None, [user.email])
+
+
+def mark_contact_verified(user: User) -> None:
+    if settings.VERIFICATION_CHANNEL == "sms":
+        user.phone_verified = True
+    else:
+        user.email_verified = True
+    user.save(update_fields=["phone_verified", "email_verified"])
 
 
 def verify_otp(phone: str, code: str, purpose: str = PhoneOTP.Purpose.VERIFY_PHONE) -> None:

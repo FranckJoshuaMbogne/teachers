@@ -30,6 +30,7 @@ class User(AbstractUser):
 
     phone = models.CharField("téléphone", max_length=20, unique=True, null=True, blank=True)
     phone_verified = models.BooleanField("téléphone vérifié", default=False)
+    email_verified = models.BooleanField("e-mail vérifié", default=False)
     matricule = models.CharField(max_length=16, unique=True, null=True, blank=True)
 
     # PIN à 4 chiffres (élèves et tuteurs) : stocké haché, jamais en clair.
@@ -44,6 +45,11 @@ class User(AbstractUser):
 
     class Meta:
         verbose_name = "utilisateur"
+
+    @property
+    def contact_verified(self) -> bool:
+        """Compte confirmé par un code (e-mail aujourd'hui, SMS plus tard)."""
+        return self.phone_verified or self.email_verified
 
     def __str__(self) -> str:
         full = self.get_full_name()

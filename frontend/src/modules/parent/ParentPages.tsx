@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { ErrorNote, Field, PinReveal, Shell } from "../../components/ui";
+import { NextSessionCard } from "../calendar/CalendarPages";
 import { api, ApiError, LearnerOut, LevelOpt, Option, ParentOut, SeriesOpt } from "../../lib/api";
 
 const PAYMENT_METHODS = [
@@ -27,6 +28,14 @@ export function ParentDashboard() {
       {parent?.validation_status === "pending" && (
         <p className="notice">Votre compte est en cours de validation par Teachers. Vous pouvez déjà inscrire vos enfants.</p>
       )}
+
+      <section>
+        <div className="section-head">
+          <h2>Prochain cours</h2>
+          <Link to="/parent/calendrier" className="small">Calendrier →</Link>
+        </div>
+        <NextSessionCard who="parent" />
+      </section>
 
       <section>
         <div className="section-head">

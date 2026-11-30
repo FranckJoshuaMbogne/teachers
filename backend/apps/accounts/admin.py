@@ -13,15 +13,15 @@ class SuspendForm(forms.Form):
 
 @admin.register(User)
 class UserAdmin(BaseUserAdmin):
-    list_display = ("__str__", "role", "status", "phone", "matricule", "phone_verified", "date_joined")
-    list_filter = ("role", "status", "phone_verified", "is_staff")
+    list_display = ("__str__", "role", "status", "phone", "matricule", "email_verified", "date_joined")
+    list_filter = ("role", "status", "email_verified", "phone_verified", "is_staff")
     search_fields = ("first_name", "last_name", "phone", "matricule", "email")
     ordering = ("-date_joined",)
     readonly_fields = ("pin_hash", "pin_failed_attempts", "pin_locked_until", "token_version",
                        "suspended_at", "suspended_reason", "last_login", "date_joined")
     fieldsets = (
         (None, {"fields": ("username", "password")}),
-        ("Identité", {"fields": ("first_name", "last_name", "email", "phone", "phone_verified", "matricule")}),
+        ("Identité", {"fields": ("first_name", "last_name", "email", "email_verified", "phone", "phone_verified", "matricule")}),
         ("Rôle et statut", {"fields": ("role", "status", "suspended_reason", "suspended_at", "is_active")}),
         ("PIN", {"fields": ("pin_failed_attempts", "pin_locked_until", "token_version")}),
         ("Accès back-office", {"fields": ("is_staff", "is_superuser", "groups", "user_permissions")}),

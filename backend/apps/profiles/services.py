@@ -67,6 +67,7 @@ def validate_parent(*, actor: User, parent: ParentProfile, request=None) -> None
     parent.validated_by = actor
     parent.save(update_fields=["validation_status", "validated_at", "validated_by"])
     audit.log(audit.PARENT_VALIDATED, actor=actor, target=parent.user, request=request)
+    events.publish(events.PARENT_VALIDATED, {"parent_user_id": parent.user_id})
 
 
 @transaction.atomic

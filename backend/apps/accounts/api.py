@@ -33,7 +33,7 @@ class ParentRegisterIn(Schema):
     first_name: str
     last_name: str
     phone: str
-    email: str = ""
+    email: str
     password: str
 
 
@@ -78,28 +78,29 @@ def parent_register(request, data: ParentRegisterIn):
     phone = services.normalize_phone(data.phone)
     if User.objects.filter(phone=phone).exists():
         raise AuthError("Un compte existe déjà avec ce numéro.")
+    email = services.normalize_email(data.email)
     try:
         validate_password(data.password)
     except ValidationError as exc:
         raise AuthError(" ".join(exc.messages)) from exc
     with transaction.atomic():
         user = User.objects.create_user(
-            username=phone, password=data.password, phone=phone, email=data.email.strip(),
+            username=phone, password=data.password, phone=phone, email=email,
             first_name=data.first_name.strip(), last_name=data.last_name.strip(), role=User.Role.PARENT,
         )
         create_parent_profile(user)
         events.publish(events.PARENT_REGISTERED, {"parent_user_id": user.pk})
     services.request_otp(phone)
-    return Status(201, {"detail": "Compte créé. Saisissez le code reçu par SMS pour vérifier votre numéro."})
+    return Status(201, {"detail": "Compte créé. Saisissez le code reçu par e-mail."})
 
 
 @router.post("/parent/otp/resend", response=MessageOut, auth=None, throttle=login_throttle)
 def otp_resend(request, data: PhoneIn):
     phone = services.normalize_phone(data.phone)
-    if User.objects.filter(phone=phone, role=User.Role.PARENT, phone_verified=False).exists():
+    if User.objects.filter(phone=phone, role=User.Role.PARENT, phone_verified=False, email_verified=False).exists():
         services.request_otp(phone)
     # Même réponse dans tous les cas : on ne révèle pas quels numéros sont inscrits.
-    return {"detail": "Si ce numéro attend une vérification, un nouveau code a été envoyé."}
+    return {"detail": "Si ce compte attend une vérification, un nouveau code a été envoyé."}
 
 
 @router.post("/parent/verify-otp", response=TokenOut, auth=None, throttle=login_throttle)
@@ -109,8 +110,7 @@ def parent_verify_otp(request, data: OtpVerifyIn):
     if user is None:
         raise AuthError("Code expiré ou introuvable. Demandez un nouveau code.")
     services.verify_otp(phone, data.code.strip())
-    user.phone_verified = True
-    user.save(update_fields=["phone_verified"])
+    services.mark_contact_verified(user)
     return _token(user)
 
 
@@ -122,8 +122,8 @@ def parent_login(request, data: ParentLoginIn):
         if user:
             audit.log(audit.LOGIN_FAILED, target=user, request=request, metadata={"method": "password"})
         raise AuthError("Numéro ou mot de passe incorrect.")
-    if not user.phone_verified:
-        raise AuthError("Numéro non vérifié. Saisissez le code reçu par SMS.")
+    if not user.contact_verified:
+        raise AuthError("Compte non vérifié. Saisissez le code reçu par e-mail.")
     if reason := services.access_block_reason(user):
         raise HttpError(403, reason)
     return _token(user)
@@ -152,8 +152,8 @@ def tutor_login(request, data: PinLoginIn):
     user = User.objects.filter(phone=phone, role=User.Role.TUTOR).first()
     if user is None or not user.pin_hash:
         raise AuthError("Identifiant ou PIN incorrect.")
-    if not user.phone_verified:
-        raise AuthError("Numéro non vérifié. Terminez votre candidature avec le code reçu par SMS.")
+    if not user.contact_verified:
+        raise AuthError("Compte non vérifié. Terminez votre candidature avec le code reçu par e-mail.")
     services.check_pin(user, data.pin.strip(), request)
     if reason := services.access_block_reason(user):
         raise HttpError(403, reason)

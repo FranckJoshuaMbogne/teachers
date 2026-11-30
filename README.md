@@ -34,6 +34,24 @@ Règles appliquées dans le code :
 
 La banque de questions est vide au départ : l'équipe pédagogique les saisit dans « Questions », puis les valide. Il faut au moins 5 questions validées pour une matière et une classe avant que le test apparaisse chez l'élève.
 
+## Lot 3 — Notifications, matching, calendrier (livré)
+
+| Module | Contenu |
+| --- | --- |
+| M04 Notifications (`notifications`) | Centre de notifications dans l'application (cloche, non lues), push sur téléphone (Web Push, clés VAPID) et e-mail. Pas de SMS pour l'instant. Préférences par utilisateur ; les alertes de service (tuteur affecté, séance annulée, accès suspendu) partent toujours. Repli vers l'e-mail si le push échoue. Objet d'e-mail générique (aucune information scolaire). Journal de chaque envoi et bouton « Renvoyer » dans le back-office |
+| Vérification par e-mail | Le code à 6 chiffres de l'inscription (parent, candidat tuteur) part par e-mail ; l'e-mail devient obligatoire. Passer au SMS plus tard : `VERIFICATION_CHANNEL=sms` + un fournisseur dans `apps/core/sms.py` |
+| M13 Matching (`matching`) | Éligibilité (tuteur validé et actif, compétence validée pour la matière et le cycle, quartier desservi ou même ville, capacité, disponibilités compatibles) puis score sur 100 avec explication. Mode « un tuteur pour toutes les matières ». Écran admin « Tuteurs recommandés » avec bouton Affecter (compte parent validé obligatoire). Fin d'affectation avec motif : séances à venir annulées. Pondérations modifiables dans « Réglages du matching » |
+| M14 Calendrier (`scheduling`) | Disponibilités hebdomadaires du tuteur (dans son espace). Créneaux hebdomadaires posés par l'admin, refusés hors disponibilités ou en conflit (tuteur ou élève). Séances générées 21 jours à l'avance. Calendrier parent, élève, tuteur ; annulation avec motif (parent ou tuteur, annulation tardive signalée si moins de 12 h avant) ; déplacement par le tuteur avec contrôle des conflits. Rappels 24 h et 1 h avant. Familles suspendues : séances en pause, pas de rappel |
+
+Tâches de fond (production) : un worker Celery et Celery beat doivent tourner avec Redis.
+
+```bash
+celery -A config worker -l info
+celery -A config beat -l info      # génération des séances (6 h) et rappels (10 min)
+```
+
+Les notifications push fonctionnent sur Android (Chrome) et sur iPhone à partir d'iOS 16.4, une fois Teachers ajouté à l'écran d'accueil.
+
 ## Back-office admin
 
 `/admin/` (Django Admin) :
@@ -58,6 +76,7 @@ cd backend
 python manage.py migrate
 python manage.py seed_referential
 python manage.py seed_catalog
+python manage.py generate_vapid_keys   # copier les deux lignes dans .env pour le push
 python manage.py createsuperuser   # puis mettre role = admin ; la double authentification sera demandée
 python manage.py runserver
 
@@ -65,12 +84,12 @@ python manage.py runserver
 cd frontend && npm install && npm run dev   # http://localhost:5173
 ```
 
-En développement, les SMS (codes OTP) s'affichent dans la console du serveur Django.
+En développement, les e-mails (codes de vérification, notifications) s'affichent dans la console du serveur Django.
 
 ## Tests
 
 ```bash
-cd backend && python -m pytest       # 33 tests : inscription, PIN, suspension, confidentialité, recrutement, pièces, catalogue, diagnostic, double authentification
+cd backend && python -m pytest       # 49 tests : inscription, PIN, suspension, confidentialité, recrutement, catalogue, diagnostic, double authentification, notifications, matching, calendrier
 cd frontend && npm run build         # vérification TypeScript + build PWA
 ```
 
@@ -98,7 +117,12 @@ Documentation interactive : `/api/v1/docs`.
 | GET, POST | `/api/v1/diagnostics/learners/{id}` | parent (POST), parent / tuteur affecté (GET) |
 | GET | `/api/v1/diagnostics/me` · `/diagnostics/tests` | élève |
 | POST | `/api/v1/diagnostics/tests/{subject_id}/start` · `/diagnostics/tests/run/{id}/submit` | élève |
+| GET, POST | `/api/v1/notifications` · `/{id}/read` · `/read-all` · `/push-subscriptions` · `/preferences` | tous |
+| GET | `/api/v1/scheduling/calendar` · `/scheduling/next` | parent, élève, tuteur |
+| POST | `/api/v1/scheduling/sessions/{id}/cancel` | parent, tuteur |
+| POST | `/api/v1/scheduling/sessions/{id}/reschedule` | tuteur |
+| GET, PUT | `/api/v1/scheduling/availability` | tuteur |
 
 ## Prochains lots
 
-Lot 3 : matching, réservations, notifications. Lot 4 : séances avec OTP élève, paiements manuels, finance, chat admin. Détail dans le doc d'architecture du projet.
+Lot 4 : séances suivies en direct (code à 4 chiffres de l'élève, début/fin, compte rendu), paiements manuels, finance, chat admin. Détail dans le doc d'architecture du projet.

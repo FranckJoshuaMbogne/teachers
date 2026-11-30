@@ -7,7 +7,7 @@ from apps.accounts import services
 from apps.accounts.models import User
 from apps.audit.models import AuditLog
 from apps.core.models import OutboxEvent
-from apps.core.sms import MemorySmsBackend
+from conftest import last_code
 from apps.matching.models import Assignment
 from apps.profiles.services import create_tutor
 from apps.referential.models import Level, Subject
@@ -28,9 +28,9 @@ def get(client, url, token):
 
 def register_parent(client, phone=PHONE):
     r = post(client, "/auth/parent/register", {"first_name": "Mireille", "last_name": "Mendomo",
-                                               "phone": phone, "password": "Douala-2026!"})
+                                               "phone": phone, "email": "mireille@example.cm", "password": "Douala-2026!"})
     assert r.status_code == 201, r.content
-    code = re.search(r"\b(\d{6})\b", MemorySmsBackend.outbox[-1][1]).group(1)
+    code = last_code()
     r = post(client, "/auth/parent/verify-otp", {"phone": phone, "code": code})
     assert r.status_code == 200, r.content
     return r.json()["token"]
@@ -66,7 +66,7 @@ def test_parent_register_verify_and_login(referential, django_capture_on_commit_
 
 def test_parent_login_refused_before_phone_verification(referential):
     c = Client()
-    post(c, "/auth/parent/register", {"first_name": "A", "last_name": "B", "phone": PHONE,
+    post(c, "/auth/parent/register", {"first_name": "A", "last_name": "B", "phone": PHONE, "email": "a@example.cm",
                                       "password": "Douala-2026!"})
     r = post(c, "/auth/parent/login", {"phone": PHONE, "password": "Douala-2026!"})
     assert r.status_code == 400

@@ -7,7 +7,7 @@ from django.utils import timezone
 
 from apps.accounts.models import User
 from apps.accounts.services import suspend_tutor
-from apps.core.sms import MemorySmsBackend
+from conftest import last_code
 from apps.profiles.models import TutorProfile
 from apps.recruitment import services
 from apps.recruitment.models import TutorReview, TutorSkill
@@ -20,7 +20,7 @@ PDF = b"%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF"
 
 def apply_payload(phone="690112233"):
     return {
-        "first_name": "Sandra", "last_name": "Atang", "phone": phone, "email": "",
+        "first_name": "Sandra", "last_name": "Atang", "phone": phone, "email": "sandra@example.cm",
         "neighborhood_ids": list(Neighborhood.objects.filter(name__in=["Bonamoussadi", "Makepe"])
                                  .values_list("id", flat=True)),
         "highest_diploma": "master", "field_of_study": "Mathématiques", "experience_years": 4,
@@ -33,7 +33,7 @@ def apply_and_confirm(client, django_capture_on_commit_callbacks, phone="6901122
     with django_capture_on_commit_callbacks(execute=True):
         r = client.post("/api/v1/recruitment/apply", apply_payload(phone), content_type="application/json")
     assert r.status_code == 201, r.content
-    code = re.search(r"\b(\d{6})\b", MemorySmsBackend.outbox[-1][1]).group(1)
+    code = last_code()
     r = client.post("/api/v1/recruitment/confirm-phone", {"phone": phone, "code": code},
                     content_type="application/json")
     assert r.status_code == 200, r.content

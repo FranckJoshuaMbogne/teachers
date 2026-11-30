@@ -118,10 +118,12 @@ export function ParentRegisterPage() {
             <Field label="Prénom"><input value={form.first_name} onChange={set("first_name")} required /></Field>
             <Field label="Nom"><input value={form.last_name} onChange={set("last_name")} required /></Field>
           </div>
-          <Field label="Téléphone" hint="Un code de vérification vous sera envoyé par SMS.">
+          <Field label="Téléphone">
             <input inputMode="tel" placeholder="6XX XX XX XX" value={form.phone} onChange={set("phone")} required />
           </Field>
-          <Field label="E-mail (facultatif)"><input type="email" value={form.email} onChange={set("email")} /></Field>
+          <Field label="E-mail" hint="Un code de vérification vous sera envoyé à cette adresse.">
+            <input type="email" autoComplete="email" value={form.email} onChange={set("email")} required />
+          </Field>
           <Field label="Mot de passe" hint="8 caractères minimum.">
             <input type="password" autoComplete="new-password" value={form.password} onChange={set("password")} required minLength={8} />
           </Field>
@@ -130,8 +132,8 @@ export function ParentRegisterPage() {
         </form>
       ) : (
         <form onSubmit={verify} className="card form">
-          <p>Saisissez le code à 6 chiffres reçu par SMS au {form.phone}.</p>
-          <Field label="Code SMS">
+          <p>Saisissez le code à 6 chiffres envoyé à {form.email}. Pensez à regarder dans les courriers indésirables.</p>
+          <Field label="Code reçu par e-mail">
             <input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value)} required />
           </Field>
           <ErrorNote message={error} />

@@ -46,17 +46,30 @@ class ParentProfileAdmin(admin.ModelAdmin):
 
 class AssignmentInline(admin.TabularInline):
     model = Assignment
-    fields = ("subject", "tutor", "share_percent", "active")
+    fields = ("subject", "tutor", "share_percent", "active", "match_score", "end_reason")
+    readonly_fields = ("subject", "tutor", "active", "match_score", "end_reason")
     extra = 0
-    autocomplete_fields = ("tutor",)
+    can_delete = False
+
+    def has_add_permission(self, request, obj=None):
+        return False  # on affecte depuis « Tuteurs recommandés » pour garder le contrôle d'éligibilité
 
 
 @admin.register(Learner)
 class LearnerAdmin(admin.ModelAdmin):
-    list_display = ("__str__", "parent", "level", "series", "tutoring_mode", "created_at")
+    list_display = ("__str__", "parent", "level", "series", "tutoring_mode", "match_link", "created_at")
     list_filter = ("subsystem", "level", "tutoring_mode", "sex")
     search_fields = ("first_name", "last_name", "user__matricule", "parent__user__phone")
-    readonly_fields = ("user", "parent", "created_at")
+    readonly_fields = ("user", "parent", "created_at", "match_link")
+
+    @admin.display(description="tuteurs")
+    def match_link(self, obj):
+        from django.urls import reverse
+        from django.utils.html import format_html
+
+        if not obj.pk:
+            return "—"
+        return format_html('<a href="{}">Tuteurs recommandés →</a>', reverse("admin-recommendations", args=[obj.pk]))
     filter_horizontal = ("subjects",)
     inlines = [AssignmentInline]
 
@@ -90,9 +103,9 @@ class TutorProfileAdmin(admin.ModelAdmin):
     def account_status(self, obj):
         return obj.user.get_status_display()
 
-    @admin.display(description="tél. vérifié", boolean=True)
+    @admin.display(description="compte vérifié", boolean=True)
     def phone_ok(self, obj):
-        return obj.user.phone_verified
+        return obj.user.contact_verified
 
     @admin.display(description="pièces à vérifier")
     def pending_documents(self, obj):
@@ -160,7 +173,7 @@ class TutorProfileAdmin(admin.ModelAdmin):
             return super().get_fieldsets(request, obj)
         return [
             ("Décision", {"fields": ("user", "validation_status", "blockers", "default_share_percent",
-                                     "validated_at", "validated_by")}),
+                                     "max_learners", "validated_at", "validated_by")}),
             ("Profil", {"fields": ("bio", "city", "neighborhoods", "subjects", "levels")}),
         ]
 

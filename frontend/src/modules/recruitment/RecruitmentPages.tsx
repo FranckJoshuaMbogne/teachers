@@ -97,7 +97,7 @@ export function ApplyPage() {
     return (
       <Shell title="Votre PIN">
         <div className="card form">
-          <p>Votre téléphone est vérifié. Voici votre PIN de connexion : notez-le, il ne sera plus affiché.</p>
+          <p>Votre compte est vérifié. Voici votre PIN de connexion : notez-le, il ne sera plus affiché.</p>
           <p className="big-pin">{pin}</p>
           <p className="small muted">Prochaine étape : envoyer votre pièce d'identité et vos diplômes.</p>
           <button className="primary" onClick={() => navigate("/tuteur", { replace: true })}>
@@ -111,8 +111,8 @@ export function ApplyPage() {
     return (
       <Shell title="Vérification" onLogout={false}>
         <form onSubmit={confirm} className="card form">
-          <p>Saisissez le code à 6 chiffres reçu par SMS au {form.phone}.</p>
-          <Field label="Code SMS">
+          <p>Saisissez le code à 6 chiffres envoyé à {form.email}. Pensez à regarder dans les courriers indésirables.</p>
+          <Field label="Code reçu par e-mail">
             <input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value)} required />
           </Field>
           <ErrorNote message={error} />
@@ -130,8 +130,8 @@ export function ApplyPage() {
           <Field label="Prénom"><input value={form.first_name} onChange={set("first_name")} required /></Field>
           <Field label="Nom"><input value={form.last_name} onChange={set("last_name")} required /></Field>
         </div>
-        <Field label="Téléphone" hint="Un code vous sera envoyé par SMS."><input inputMode="tel" value={form.phone} onChange={set("phone")} required /></Field>
-        <Field label="E-mail (facultatif)"><input type="email" value={form.email} onChange={set("email")} /></Field>
+        <Field label="Téléphone"><input inputMode="tel" value={form.phone} onChange={set("phone")} required /></Field>
+        <Field label="E-mail" hint="Un code de vérification vous sera envoyé à cette adresse."><input type="email" value={form.email} onChange={set("email")} required /></Field>
 
         <h3>Parcours</h3>
         <Field label="Diplôme le plus élevé">

@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 
 import { ErrorNote, PinReveal, Shell } from "../../components/ui";
 import { api, ApiError } from "../../lib/api";
+import { Link } from "react-router-dom";
+
+import { SessionList } from "../calendar/CalendarPages";
 import { Application, ApplicationPanel } from "../recruitment/RecruitmentPages";
 
 interface TutorMe {
@@ -49,6 +52,15 @@ export function TutorHome() {
       {me && me.validation_status !== "validated" && app && <ApplicationPanel app={app} onChange={setApp} />}
       {app?.probation_until && (
         <p className="notice">Période probatoire jusqu'au {new Date(app.probation_until).toLocaleDateString("fr-FR")}.</p>
+      )}
+      {me?.validation_status === "validated" && (
+        <section>
+          <div className="section-head">
+            <h2>Mon planning</h2>
+            <Link to="/tuteur/disponibilites" className="small">Mes disponibilités →</Link>
+          </div>
+          <SessionList days={14} />
+        </section>
       )}
       {me?.validation_status === "validated" && (
       <section>

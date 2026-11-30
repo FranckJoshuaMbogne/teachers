@@ -1,0 +1,36 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<p>{{ learner.level.name }}{% if learner.series %} {{ learner.series.code }}{% endif %} ·
+   quartier {{ learner.parent.neighborhood.name|default:"non renseigné" }} ·
+   {{ learner.get_tutoring_mode_display }}</p>
+{% if not parent_validated %}<p class="errornote">Le compte du parent n'est pas encore validé : validez-le (et fixez le montant mensuel) avant d'affecter un tuteur.</p>{% endif %}
+{% if assigned %}
+<h2>Déjà affectés</h2>
+<ul>{% for a in assigned %}<li>{{ a.subject.name }} → {{ a.tutor }} (score {{ a.match_score|default:"—" }})</li>{% endfor %}</ul>
+{% endif %}
+{% for g in groups %}
+<h2 style="margin-top:24px">{{ g.title }}</h2>
+{% if not g.candidates %}<p>Aucun tuteur éligible : élargir la zone, valider des compétences ou recruter.</p>{% endif %}
+<table style="width:100%">
+  <thead><tr><th>Tuteur</th><th>Score</th><th>Pourquoi</th><th></th></tr></thead>
+  <tbody>
+  {% for c in g.candidates %}
+    <tr>
+      <td><strong>{{ c.tutor.user.get_full_name }}</strong><br><small>{{ c.tutor.city.name }}</small></td>
+      <td style="font-size:18px;font-weight:700">{{ c.score }}</td>
+      <td><ul style="margin:0;padding-left:16px">{% for r in c.reasons %}<li>{{ r }}</li>{% endfor %}</ul></td>
+      <td>
+        <form method="post">{% csrf_token %}
+          <input type="hidden" name="tutor_id" value="{{ c.tutor.pk }}">
+          {% for s in g.subjects %}<input type="hidden" name="subject_ids" value="{{ s.pk }}">{% endfor %}
+          <input type="submit" value="Affecter" class="default" {% if not parent_validated %}disabled{% endif %}>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% empty %}
+<p>Toutes les matières de l'élève ont un tuteur.</p>
+{% endfor %}
+{% endblock %}

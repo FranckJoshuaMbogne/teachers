@@ -90,6 +90,8 @@ class TutorProfile(models.Model):
         validators=[MinValueValidator(0), MaxValueValidator(100)],
         help_text="Pourcentage du paiement parent reversé au tuteur. Ajustable par affectation.",
     )
+    max_learners = models.PositiveSmallIntegerField(
+        "élèves maximum", default=8, help_text="Au-delà, le tuteur n'est plus proposé par le matching.")
     validation_status = models.CharField(max_length=16, choices=Validation.choices, default=Validation.APPLICANT)
     validated_at = models.DateTimeField(null=True, blank=True)
     validated_by = models.ForeignKey(

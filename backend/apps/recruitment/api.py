@@ -20,7 +20,7 @@ class ApplyIn(Schema):
     first_name: str
     last_name: str
     phone: str
-    email: str = ""
+    email: str
     neighborhood_ids: list[int]
     highest_diploma: str
     field_of_study: str = ""
@@ -96,7 +96,7 @@ def apply(request, data: ApplyIn):
     if data.highest_diploma not in TutorVetting.Diploma.values:
         raise services.RecruitmentError("Diplôme inconnu.")
     services.apply(data=data.dict(), request=request)
-    return Status(201, {"detail": "Candidature enregistrée. Saisissez le code reçu par SMS."})
+    return Status(201, {"detail": "Candidature enregistrée. Saisissez le code reçu par e-mail."})
 
 
 @router.post("/confirm-phone", response=ConfirmOut, auth=None, throttle=public_throttle)

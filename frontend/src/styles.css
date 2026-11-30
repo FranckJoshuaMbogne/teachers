@@ -135,3 +135,24 @@ h3.sub { margin: 1.25rem 0 0.6rem; font-size: 1rem; }
 .choice.on { border-color: var(--blue); background: var(--blue-soft); }
 .result { text-align: center; display: grid; gap: 0.25rem; }
 .big-score { font-size: 3rem; font-weight: 800; color: var(--blue); }
+
+.topbar-actions { display: flex; align-items: center; gap: 1rem; }
+.bell { color: #fff; position: relative; display: flex; }
+.bell-count { position: absolute; top: -6px; right: -8px; background: #e0663d; color: #fff; border-radius: 999px; font-size: 0.7rem; font-weight: 700; min-width: 18px; height: 18px; display: grid; place-items: center; padding: 0 4px; }
+.notif { display: flex; flex-direction: column; gap: 0.25rem; width: 100%; text-align: left; font: inherit; color: var(--ink); }
+.notif.unread { border-left: 4px solid var(--blue); background: #fbfcff; }
+.next { display: flex; flex-direction: column; gap: 0.2rem; border-left: 4px solid var(--green); }
+.next strong { font-size: 1.1rem; }
+.next .when { font-weight: 600; text-transform: capitalize; }
+.day-title { font-size: 0.95rem; margin: 1.25rem 0 0.5rem; color: var(--muted); text-transform: capitalize; }
+.session { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.session-main { display: flex; gap: 0.9rem; align-items: flex-start; }
+.session-main div { display: flex; flex-direction: column; gap: 0.15rem; }
+.session .time { font-weight: 800; color: var(--blue); min-width: 3.2rem; }
+.session.cancelled { opacity: 0.7; }
+.session.cancelled strong { text-decoration: line-through; }
+.session-actions { display: flex; flex-direction: column; gap: 0.4rem; align-items: flex-end; }
+.link.danger { color: var(--red); }
+.avail-day { margin-bottom: 0.6rem; }
+.avail-row { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.5rem; }
+.avail-row input { width: auto; flex: 1; }

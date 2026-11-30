@@ -16,6 +16,18 @@ def _sms_and_celery(settings, tmp_path):
     cache.clear()  # remet à zéro les compteurs de limitation par IP
 
 
+def last_code() -> str:
+    """Dernier code de vérification envoyé (e-mail ou SMS)."""
+    import re
+
+    from django.core import mail
+
+    from apps.core.sms import MemorySmsBackend
+
+    texts = [m.body for m in mail.outbox] + [t for _, t in MemorySmsBackend.outbox]
+    return re.search(r"\b(\d{6})\b", texts[-1]).group(1)
+
+
 @pytest.fixture
 def referential(db):
     call_command("seed_referential", verbosity=0)

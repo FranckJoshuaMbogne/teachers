@@ -1,8 +1,7 @@
-"""M13 Matching & affectation — squelette du lot 1.
+"""M13 Matching & affectation.
 
-Seule l'affectation (qui suit quel élève, dans quelle matière) existe pour l'instant :
-elle sert au contrôle d'accès (un tuteur ne gère que ses élèves). Le moteur de
-recommandation arrive au lot 3.
+Le moteur classe les tuteurs éligibles pour un élève et une matière, avec une
+explication. L'admin choisit et affecte : le parent ne voit que le tuteur retenu.
 """
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
@@ -23,6 +22,9 @@ class Assignment(models.Model):
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
+    ended_at = models.DateTimeField(null=True, blank=True)
+    end_reason = models.CharField("motif de fin", max_length=200, blank=True)
+    match_score = models.PositiveSmallIntegerField("score au moment de l'affectation", null=True, blank=True)
 
     class Meta:
         verbose_name = "affectation"
@@ -38,3 +40,30 @@ class Assignment(models.Model):
     @property
     def effective_share_percent(self):
         return self.share_percent if self.share_percent is not None else self.tutor.default_share_percent
+
+
+class MatchingSettings(models.Model):
+    """Pondérations du score (cahier des charges §5.3), modifiables sans toucher au code."""
+
+    w_subject = models.PositiveSmallIntegerField("matière / niveau", default=30)
+    w_experience = models.PositiveSmallIntegerField("expérience et évaluations de recrutement", default=20)
+    w_reviews = models.PositiveSmallIntegerField("résultats et avis", default=15)
+    w_proximity = models.PositiveSmallIntegerField("proximité", default=15)
+    w_availability = models.PositiveSmallIntegerField("disponibilités", default=10)
+    w_load = models.PositiveSmallIntegerField("charge actuelle (répartir les élèves)", default=10)
+
+    class Meta:
+        verbose_name = "réglages du matching"
+        verbose_name_plural = "réglages du matching"
+
+    def __str__(self) -> str:
+        return "Pondérations du matching"
+
+    @classmethod
+    def load(cls) -> "MatchingSettings":
+        obj, _ = cls.objects.get_or_create(pk=1)
+        return obj
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)

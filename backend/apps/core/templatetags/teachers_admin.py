@@ -2,6 +2,11 @@
 from django import template
 from django.urls import reverse
 
+from datetime import timedelta
+
+from django.db.models import Q
+from django.utils import timezone
+
 register = template.Library()
 
 
@@ -11,7 +16,9 @@ def admin_dashboard():
     from apps.diagnostics.models import Question
     from apps.matching.models import Assignment
     from apps.profiles.models import Learner, ParentProfile, TutorProfile
+    from apps.notifications.models import Delivery
     from apps.recruitment.models import TutorDocument
+    from apps.scheduling.models import Session
 
     def item(label, count, url, urgent=True):
         return {"label": label, "count": count, "url": url, "urgent": urgent and count > 0}
@@ -20,8 +27,8 @@ def admin_dashboard():
     return [
         item("Parents à valider", ParentProfile.objects.filter(validation_status="pending").count(),
              reverse("admin:profiles_parentprofile_changelist") + "?validation_status__exact=pending"),
-        item("Candidatures tuteurs", TutorProfile.objects.filter(validation_status="applicant",
-                                                                  user__phone_verified=True).count(),
+        item("Candidatures tuteurs", TutorProfile.objects.filter(validation_status="applicant").filter(
+            Q(user__phone_verified=True) | Q(user__email_verified=True)).count(),
              reverse("admin:profiles_tutorprofile_changelist") + "?validation_status__exact=applicant"),
         item("Pièces à vérifier", TutorDocument.objects.filter(status="pending").count(),
              reverse("admin:recruitment_tutordocument_changelist") + "?status__exact=pending"),
@@ -35,4 +42,13 @@ def admin_dashboard():
                                                             user__status="active").count(),
              reverse("admin:profiles_tutorprofile_changelist") + "?validation_status__exact=validated", urgent=False),
         item("Élèves inscrits", Learner.objects.count(), reverse("admin:profiles_learner_changelist"), urgent=False),
+        item("Séances aujourd'hui", Session.objects.filter(status="planned",
+                                                           scheduled_start__date=timezone.localdate()).count(),
+             reverse("admin:scheduling_session_changelist") + "?scheduled_start__day=" + str(timezone.localdate().day),
+             urgent=False),
+        item("Annulations tardives (7 j)", Session.objects.filter(
+            late_cancellation=True, cancelled_at__gte=timezone.now() - timedelta(days=7)).count(),
+             reverse("admin:scheduling_session_changelist") + "?late_cancellation__exact=1"),
+        item("Envois en échec", Delivery.objects.filter(status="failed").count(),
+             reverse("admin:notifications_delivery_changelist") + "?status__exact=failed"),
     ]

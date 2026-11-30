@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 
 import { api } from "../lib/api";
 import { saveSession } from "../lib/session";
+import { Bell } from "../modules/notifications/NotificationPages";
 
 export function Shell({ title, children, onLogout = true }: { title: string; children: ReactNode; onLogout?: boolean }) {
   const navigate = useNavigate();
@@ -13,15 +14,18 @@ export function Shell({ title, children, onLogout = true }: { title: string; chi
           <span className="brand-mark">T</span> Teachers
         </Link>
         {onLogout && (
-          <button
-            className="link"
-            onClick={() => {
-              saveSession(null);
-              navigate("/");
-            }}
-          >
-            Déconnexion
-          </button>
+          <div className="topbar-actions">
+            <Bell />
+            <button
+              className="link"
+              onClick={() => {
+                saveSession(null);
+                navigate("/");
+              }}
+            >
+              Déconnexion
+            </button>
+          </div>
         )}
       </header>
       <main className="content">

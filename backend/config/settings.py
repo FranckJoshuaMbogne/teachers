@@ -40,7 +40,9 @@ INSTALLED_APPS = [
     "apps.recruitment",  # M10 Recrutement & vérification des tuteurs
     "apps.catalog",      # M11 Catalogue & offres
     "apps.diagnostics",  # M12 Diagnostic & positionnement
-    "apps.matching",     # M13 (squelette : affectations tuteur ↔ élève)
+    "apps.notifications",  # M04 Notifications (in-app, push, e-mail)
+    "apps.matching",     # M13 Matching & affectation
+    "apps.scheduling",   # M14 Disponibilités, créneaux, calendrier
 ]
 
 MIDDLEWARE = [
@@ -123,11 +125,36 @@ ADMIN_MFA_REQUIRED = env_bool("ADMIN_MFA_REQUIRED", True)
 OTP_TTL_MINUTES = int(env("OTP_TTL_MINUTES", "10"))
 OTP_MAX_ATTEMPTS = int(env("OTP_MAX_ATTEMPTS", "5"))
 SMS_BACKEND = env("SMS_BACKEND", "apps.core.sms.ConsoleSmsBackend")
+# Canal du code de vérification à l'inscription : "email" au lancement, "sms" plus tard.
+VERIFICATION_CHANNEL = env("VERIFICATION_CHANNEL", "email")
+
+# E-mails transactionnels
+EMAIL_BACKEND = env("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
+EMAIL_HOST = env("EMAIL_HOST", "localhost")
+EMAIL_PORT = int(env("EMAIL_PORT", "587"))
+EMAIL_HOST_USER = env("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "Teachers <no-reply@teachers.cm>")
+PUBLIC_APP_URL = env("PUBLIC_APP_URL", "http://localhost:5173")
+
+# Notifications push (Web Push, clés VAPID : python manage.py generate_vapid_keys)
+VAPID_PUBLIC_KEY = env("VAPID_PUBLIC_KEY", "")
+VAPID_PRIVATE_KEY = env("VAPID_PRIVATE_KEY", "")
+VAPID_SUBJECT = env("VAPID_SUBJECT", "mailto:contact@teachers.cm")
 
 # Celery (tâches de fond : rappels, événements)
 CELERY_BROKER_URL = env("REDIS_URL", "redis://localhost:6379/0")
 CELERY_TASK_ALWAYS_EAGER = env_bool("CELERY_TASK_ALWAYS_EAGER", True)
 CELERY_TIMEZONE = TIME_ZONE
+CELERY_BEAT_SCHEDULE = {
+    "generer-seances": {"task": "apps.scheduling.tasks.generate_upcoming_sessions", "schedule": 60 * 60 * 6},
+    "rappels-seances": {"task": "apps.scheduling.tasks.send_session_reminders", "schedule": 60 * 10},
+}
+# Horizon de génération des séances à partir des créneaux hebdomadaires
+SCHEDULING_HORIZON_DAYS = int(env("SCHEDULING_HORIZON_DAYS", "21"))
+# Délai minimum pour annuler une séance (heures)
+SCHEDULING_CANCEL_NOTICE_HOURS = int(env("SCHEDULING_CANCEL_NOTICE_HOURS", "12"))
 
 # Sécurité en production
 if not DEBUG:

@@ -1,0 +1,120 @@
+from datetime import date, datetime, time, timedelta
+
+from django.db.models import Q
+from django.utils import timezone
+from ninja import Router, Schema
+from ninja.errors import HttpError
+
+from apps.accounts.auth import any_user, tutor_only
+from apps.accounts.models import User
+
+from . import services
+from .models import LOCAL_TZ, Session, TutorAvailability
+
+router = Router(tags=["scheduling"])
+
+
+class SessionOut(Schema):
+    id: int
+    start: str
+    end: str
+    status: str
+    subject: str
+    learner: str
+    tutor: str
+    cancel_reason: str
+    rescheduled: bool
+    paused: bool
+    can_cancel: bool
+    can_reschedule: bool
+
+
+class CancelIn(Schema):
+    reason: str
+
+
+class RescheduleIn(Schema):
+    start: datetime
+
+
+class RangeIO(Schema):
+    weekday: int
+    start_time: time
+    end_time: time
+
+
+def _sessions_for(user: User):
+    qs = Session.objects.select_related("assignment__learner__parent__user", "assignment__learner__subsystem",
+                                        "assignment__tutor__user", "assignment__subject")
+    if user.role == User.Role.PARENT:
+        return qs.filter(assignment__learner__parent__user=user)
+    if user.role == User.Role.LEARNER:
+        return qs.filter(assignment__learner__user=user)
+    if user.role == User.Role.TUTOR:
+        return qs.filter(assignment__tutor__user=user)
+    return qs.none()
+
+
+def _out(s: Session, user: User) -> dict:
+    a = s.assignment
+    future = s.status == Session.Status.PLANNED and s.scheduled_start > timezone.now()
+    paused = a.learner.parent.user.status != "active"
+    return {
+        "id": s.pk, "start": timezone.localtime(s.scheduled_start, LOCAL_TZ).isoformat(),
+        "end": timezone.localtime(s.scheduled_end, LOCAL_TZ).isoformat(), "status": s.status,
+        "subject": a.subject.label(a.learner.subsystem.code), "learner": a.learner.first_name,
+        "tutor": a.tutor.user.get_full_name(),  # jamais le numéro
+        "cancel_reason": s.cancel_reason if s.status == Session.Status.CANCELLED else "",
+        "rescheduled": s.rescheduled_from is not None, "paused": paused,
+        "can_cancel": future and not paused and user.role in (User.Role.PARENT, User.Role.TUTOR),
+        "can_reschedule": future and not paused and user.role == User.Role.TUTOR,
+    }
+
+
+@router.get("/calendar", response=list[SessionOut], auth=any_user)
+def calendar(request, start: date | None = None, days: int = 14):
+    first = start or timezone.localdate()
+    begin = datetime.combine(first, time.min, tzinfo=LOCAL_TZ)
+    end = begin + timedelta(days=max(1, min(days, 62)))
+    qs = _sessions_for(request.user).filter(scheduled_start__gte=begin, scheduled_start__lt=end)
+    return [_out(s, request.user) for s in qs.order_by("scheduled_start")]
+
+
+@router.get("/next", response=SessionOut | None, auth=any_user)
+def next_session(request):
+    s = _sessions_for(request.user).filter(status=Session.Status.PLANNED,
+                                           scheduled_end__gt=timezone.now()).order_by("scheduled_start").first()
+    return _out(s, request.user) if s else None
+
+
+def _own_session(user: User, session_id: int) -> Session:
+    s = _sessions_for(user).filter(pk=session_id).first()
+    if s is None:
+        raise HttpError(404, "Séance introuvable.")
+    return s
+
+
+@router.post("/sessions/{session_id}/cancel", response=SessionOut, auth=any_user)
+def cancel(request, session_id: int, data: CancelIn):
+    if request.user.role == User.Role.LEARNER:
+        raise HttpError(403, "Demande à ton parent d'annuler le cours.")
+    s = services.cancel_session(actor=request.user, session=_own_session(request.user, session_id),
+                                reason=data.reason, request=request)
+    return _out(s, request.user)
+
+
+@router.post("/sessions/{session_id}/reschedule", response=SessionOut, auth=tutor_only)
+def reschedule(request, session_id: int, data: RescheduleIn):
+    s = services.reschedule_session(actor=request.user, session=_own_session(request.user, session_id),
+                                    new_start=data.start, request=request)
+    return _out(s, request.user)
+
+
+@router.get("/availability", response=list[RangeIO], auth=tutor_only)
+def get_availability(request):
+    return TutorAvailability.objects.filter(tutor=request.user.tutor_profile)
+
+
+@router.put("/availability", response=list[RangeIO], auth=tutor_only)
+def put_availability(request, data: list[RangeIO]):
+    return services.set_availability(tutor=request.user.tutor_profile, ranges=[r.dict() for r in data])

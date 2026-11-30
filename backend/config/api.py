@@ -7,6 +7,10 @@ from apps.catalog.api import router as catalog_router
 from apps.core.api import router as core_router
 from apps.diagnostics.api import router as diagnostics_router
 from apps.diagnostics.services import DiagnosticError
+from apps.matching.services import MatchingError
+from apps.notifications.api import router as notifications_router
+from apps.scheduling.api import router as scheduling_router
+from apps.scheduling.services import SchedulingError
 from apps.matching.api import router as tutor_router
 from apps.profiles.api import router as parent_router
 from apps.profiles.api_learner import router as learner_router
@@ -26,6 +30,8 @@ api.add_router("/tutor", tutor_router)
 api.add_router("/recruitment", recruitment_router)
 api.add_router("/catalog", catalog_router)
 api.add_router("/diagnostics", diagnostics_router)
+api.add_router("/notifications", notifications_router)
+api.add_router("/scheduling", scheduling_router)
 
 
 
@@ -38,3 +44,5 @@ api.add_exception_handler(AuthError, _business_error)
 api.add_exception_handler(ProfileError, _business_error)
 api.add_exception_handler(RecruitmentError, _business_error)
 api.add_exception_handler(DiagnosticError, _business_error)
+api.add_exception_handler(MatchingError, _business_error)
+api.add_exception_handler(SchedulingError, _business_error)

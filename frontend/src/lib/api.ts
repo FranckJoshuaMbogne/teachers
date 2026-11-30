@@ -6,7 +6,7 @@ export class ApiError extends Error {
   }
 }
 
-type Method = "GET" | "POST" | "PATCH";
+type Method = "GET" | "POST" | "PATCH" | "PUT";
 
 export async function api<T>(path: string, method: Method = "GET", body?: unknown): Promise<T> {
   const session = loadSession();
