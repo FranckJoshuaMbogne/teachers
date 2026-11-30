@@ -10,5 +10,7 @@
   </a>
   {% endfor %}
 </div>
+<p style="margin:-8px 0 20px"><a href="{% url 'admin-finance-report' %}">Rapport financier du mois →</a> ·
+  <a href="{% url 'admin-chat-inbox' %}">Messagerie tuteurs →</a></p>
 {{ block.super }}
 {% endblock %}

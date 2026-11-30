@@ -17,6 +17,9 @@ class Assignment(models.Model):
         validators=[MinValueValidator(0), MaxValueValidator(100)],
         help_text="Vide = pourcentage par défaut du tuteur.",
     )
+    monthly_amount_xaf = models.PositiveIntegerField(
+        "montant mensuel (FCFA)", default=0,
+        help_text="Fixé par l'admin pour cette matière ; la facture du parent additionne ses affectations.")
     active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     created_by = models.ForeignKey(

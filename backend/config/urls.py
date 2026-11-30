@@ -2,6 +2,9 @@ from django.contrib import admin
 from django.urls import path
 
 from apps.accounts import mfa
+from apps.billing.admin_views import proof_file, receipt_file
+from apps.chat import admin as chat_admin
+from apps.finance.admin import finance_report
 from apps.matching.admin_views import recommendations
 from apps.recruitment.admin_views import download_document
 
@@ -16,6 +19,13 @@ urlpatterns = [
     path("admin/mfa/verify/", mfa.mfa_verify, name="admin-mfa-verify"),
     path("admin/recruitment/document/<int:pk>/fichier/", download_document, name="admin-tutor-document"),
     path("admin/matching/eleve/<int:learner_id>/recommandations/", recommendations, name="admin-recommendations"),
+    path("admin/billing/preuve/<int:pk>/fichier/", proof_file, name="admin-payment-proof"),
+    path("admin/billing/facture/<int:pk>/recu/", receipt_file, name="admin-receipt"),
+    path("admin/finance/rapport/", finance_report, name="admin-finance-report"),
+    path("admin/chat/", chat_admin.inbox, name="admin-chat-inbox"),
+    path("admin/chat/discussion/<int:pk>/", chat_admin.thread_view, name="admin-chat-thread"),
+    path("admin/chat/groupe/<int:pk>/", chat_admin.group_view, name="admin-chat-group"),
+    path("admin/chat/tuteur/<int:tutor_id>/", chat_admin.start_thread, name="admin-chat-start"),
     path("admin/", admin.site.urls),
     path("api/v1/", api.urls),
 ]

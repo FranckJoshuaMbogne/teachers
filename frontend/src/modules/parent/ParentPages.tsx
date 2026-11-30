@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 
 import { ErrorNote, Field, PinReveal, Shell } from "../../components/ui";
 import { NextSessionCard } from "../calendar/CalendarPages";
+import { TodayCodes } from "../calendar/SessionActions";
 import { api, ApiError, LearnerOut, LevelOpt, Option, ParentOut, SeriesOpt } from "../../lib/api";
 
 const PAYMENT_METHODS = [
@@ -29,6 +30,11 @@ export function ParentDashboard() {
         <p className="notice">Votre compte est en cours de validation par Teachers. Vous pouvez déjà inscrire vos enfants.</p>
       )}
 
+      <TodayCodes who="parent" />
+      <div className="quick-links">
+        <Link to="/parent/calendrier" className="card quick">Calendrier</Link>
+        <Link to="/parent/paiements" className="card quick">Paiements</Link>
+      </div>
       <section>
         <div className="section-head">
           <h2>Prochain cours</h2>

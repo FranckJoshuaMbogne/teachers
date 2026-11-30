@@ -52,6 +52,18 @@ celery -A config beat -l info      # génération des séances (6 h) et rappels 
 
 Les notifications push fonctionnent sur Android (Chrome) et sur iPhone à partir d'iOS 16.4, une fois Teachers ajouté à l'écran d'accueil.
 
+## Lot 4 — Séances suivies, paiements, finance, messagerie (livré)
+
+| Module | Contenu |
+| --- | --- |
+| M15 Suivi des séances (`tracking`) | Code à 4 chiffres par séance, affiché à l'élève (et au parent en secours), jamais au tuteur. Le tuteur le saisit pour démarrer : heure du serveur, 5 essais maximum, démarrage possible 30 min avant. Fin avec compte rendu obligatoire (notions, exercices, participation, devoirs, recommandation) et durée calculée. Notifications « Cours commencé » et « Cours terminé » au parent. Confirmation par le parent ou d'office après 24 h ; contestation = ticket au support. Alerte si le cours n'a pas démarré 15 min après l'heure, rappel au tuteur qui oublie de terminer, clôture par l'admin avec heure et motif. Sans réseau, démarrage et fin gardés sur le téléphone puis envoyés (« validation différée »). Cours en ligne de secours demandé par le parent ; l'admin colle le lien Google Meet |
+| M21 Support (`support`) | Tickets : contestations, incidents (bouton « Signaler un incident »), réponses de l'admin notifiées |
+| M19 Paiements (`billing`) | Moyens de paiement configurés par l'admin (numéro, bénéficiaire, étapes). Facture mensuelle par famille, une ligne par affectation (montant fixé par l'admin sur l'affectation). Échéance le 5 du mois suivant, rappels le 25, le dernier jour et le 5. Dérogation de 5, 10 ou 15 jours demandée par le parent avant le 5. Amende de 25 % après l'échéance, annulable par l'admin (cas exceptionnel). Le parent envoie la capture d'écran (contrôle de format, doublons refusés) ; l'admin valide (montant reçu ajustable) ou refuse avec motif. Validation = reçu PDF + crédit des tuteurs (montant × pourcentage de l'affectation). Paiements partiels gérés. Les tuteurs voient les familles en retard, sans montant |
+| M23 Finance (`finance`) | Grand livre non modifiable : paiements, crédits tuteurs, versements, dépenses. Versements aux tuteurs (impossible au-delà du solde), dépenses. Rapport mensuel : facturé, encaissé, amendes, reversé, marge brute, dépenses, marge nette, reste à encaisser, soldes des tuteurs ; export CSV pour Excel |
+| M24 Messagerie (`chat`) | Discussion privée tuteur ↔ administration (boîte de réception dans le back-office). Groupes créés automatiquement par matière et par quartier à la validation d'un tuteur ; le tuteur les voit et les rejoint ; l'admin publie des annonces et masque des messages. Rafraîchissement toutes les 15 s |
+
+Le montant mensuel d'une famille se saisit sur chaque affectation (fiche élève ou liste des affectations). Les factures du mois sont créées automatiquement (tâche quotidienne) ou avec `python manage.py run_billing`.
+
 ## Back-office admin
 
 `/admin/` (Django Admin) :
@@ -89,7 +101,7 @@ En développement, les e-mails (codes de vérification, notifications) s'affiche
 ## Tests
 
 ```bash
-cd backend && python -m pytest       # 49 tests : inscription, PIN, suspension, confidentialité, recrutement, catalogue, diagnostic, double authentification, notifications, matching, calendrier
+cd backend && python -m pytest       # 72 tests : inscription, PIN, suspension, confidentialité, recrutement, catalogue, diagnostic, double authentification, notifications, matching, calendrier
 cd frontend && npm run build         # vérification TypeScript + build PWA
 ```
 
@@ -122,7 +134,13 @@ Documentation interactive : `/api/v1/docs`.
 | POST | `/api/v1/scheduling/sessions/{id}/cancel` | parent, tuteur |
 | POST | `/api/v1/scheduling/sessions/{id}/reschedule` | tuteur |
 | GET, PUT | `/api/v1/scheduling/availability` | tuteur |
+| GET | `/api/v1/tracking/codes` · `/tracking/parent/codes` | élève · parent |
+| POST | `/api/v1/tracking/sessions/{id}/start` · `/finish` | tuteur |
+| POST | `/api/v1/tracking/sessions/{id}/confirm` · `/dispute` · `/online` · `/parent-start` | parent |
+| GET, POST | `/api/v1/billing/methods` · `/billing/invoices` · `/{id}/extension` · `/{id}/proofs` · `/{id}/receipt` | parent |
+| GET | `/api/v1/billing/tutor/balance` · `/billing/tutor/overdue-families` | tuteur |
+| GET, POST | `/api/v1/chat/direct` · `/chat/groups` · `/{id}/join` · `/{id}/messages` | tuteur |
 
 ## Prochains lots
 
-Lot 4 : séances suivies en direct (code à 4 chiffres de l'élève, début/fin, compte rendu), paiements manuels, finance, chat admin. Détail dans le doc d'architecture du projet.
+Lot 5 : évaluations à domicile (M17), épreuves PDF (M18), avis (M20), courbes de progression et rapports périodiques (M16). Lot 6 : concours (M30–M31) et IA (M40, M42, M44). Détail dans le doc d'architecture du projet.

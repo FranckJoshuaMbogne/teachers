@@ -5,6 +5,7 @@
 - Les séances sont générées à l'avance à partir des créneaux (horizon réglable).
 Le suivi en direct d'une séance (code de l'élève, début/fin, compte rendu) arrive au lot 4.
 """
+import secrets
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -65,10 +66,23 @@ class WeeklySlot(models.Model):
             raise ValidationError(str(exc)) from exc
 
 
+def new_start_code() -> str:
+    """Code à 4 chiffres que l'élève donne au tuteur pour démarrer le cours."""
+    return f"{secrets.randbelow(10_000):04d}"
+
+
 class Session(models.Model):
     class Status(models.TextChoices):
         PLANNED = "planned", "Planifiée"
+        STARTED = "started", "En cours"
+        COMPLETED = "completed", "Terminée (compte rendu envoyé)"
+        CONFIRMED = "confirmed", "Confirmée"
+        DISPUTED = "disputed", "Contestée"
         CANCELLED = "cancelled", "Annulée"
+
+    class Mode(models.TextChoices):
+        HOME = "home", "À domicile"
+        ONLINE = "online", "En ligne (secours)"
 
     assignment = models.ForeignKey("matching.Assignment", on_delete=models.PROTECT, related_name="sessions")
     slot = models.ForeignKey(WeeklySlot, null=True, blank=True, on_delete=models.SET_NULL, related_name="sessions")
@@ -85,6 +99,32 @@ class Session(models.Model):
     reminder_24h_sent = models.BooleanField(default=False)
     reminder_1h_sent = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
+
+    # --- Suivi en direct (M15) ---
+    mode = models.CharField(max_length=8, choices=Mode.choices, default=Mode.HOME)
+    online_reason = models.CharField("empêchement signalé par le parent", max_length=300, blank=True)
+    meeting_url = models.URLField("lien Google Meet", blank=True)
+    start_code = models.CharField("code de démarrage", max_length=4, default=new_start_code)
+    start_attempts = models.PositiveSmallIntegerField(default=0)
+    actual_start = models.DateTimeField("début réel (serveur)", null=True, blank=True)
+    actual_end = models.DateTimeField("fin réelle (serveur)", null=True, blank=True)
+    start_method = models.CharField("preuve de démarrage", max_length=16, blank=True)
+    deferred_validation = models.BooleanField(
+        "validation différée", default=False, help_text="Démarrage ou fin saisi hors ligne puis synchronisé.")
+    device_start_time = models.DateTimeField("heure du téléphone au démarrage", null=True, blank=True)
+    device_end_time = models.DateTimeField("heure du téléphone à la fin", null=True, blank=True)
+    parent_confirmed_start = models.BooleanField(default=False)
+    late_alert_sent = models.BooleanField(default=False)
+    end_reminder_sent = models.BooleanField(default=False)
+    confirm_deadline = models.DateTimeField(null=True, blank=True)
+    confirmed_at = models.DateTimeField(null=True, blank=True)
+    closed_by_admin_reason = models.CharField("clôture manuelle (motif)", max_length=300, blank=True)
+
+    @property
+    def duration_minutes(self) -> int | None:
+        if self.actual_start and self.actual_end:
+            return round((self.actual_end - self.actual_start).total_seconds() / 60)
+        return None
 
     class Meta:
         ordering = ["scheduled_start"]

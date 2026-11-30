@@ -4,12 +4,23 @@ import { Link } from "react-router-dom";
 import { ErrorNote, Field, Shell } from "../../components/ui";
 import { api, ApiError } from "../../lib/api";
 import { loadSession } from "../../lib/session";
+import { SessionActionDialog } from "./SessionActions";
 
 export interface SessionItem {
   id: number;
   start: string;
   end: string;
-  status: "planned" | "cancelled";
+  status: "planned" | "started" | "completed" | "confirmed" | "disputed" | "cancelled";
+  status_label: string;
+  mode: "home" | "online";
+  meeting_url: string;
+  actual_start: string | null;
+  actual_end: string | null;
+  duration_minutes: number | null;
+  can_start: boolean;
+  can_finish: boolean;
+  can_confirm: boolean;
+  can_go_online: boolean;
   subject: string;
   learner: string;
   tutor: string;
@@ -45,6 +56,13 @@ export function SessionList({ days = 14, compact = false }: { days?: number; com
   const role = loadSession()?.role;
   const [items, setItems] = useState<SessionItem[]>([]);
   const [acting, setActing] = useState<{ s: SessionItem; mode: "cancel" | "move" } | null>(null);
+  const [tracking, setTracking] = useState<{ s: SessionItem; mode: "start" | "finish" | "online" } | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const detailBase = role === "parent" ? "/parent/seance" : role === "tutor" ? "/tuteur/seance" : "/eleve/seance";
+  const parentStart = async (s: SessionItem) => {
+    await api(`/tracking/sessions/${s.id}/parent-start`, "POST").catch((e) => setNotice(e.message));
+    load();
+  };
 
   const load = () => api<SessionItem[]>(`/scheduling/calendar?days=${days}`).then(setItems).catch(() => {});
   useEffect(() => void load(), [days]);
@@ -70,22 +88,46 @@ export function SessionList({ days = 14, compact = false }: { days?: number; com
                     <span className="small muted">
                       {role === "tutor" ? s.learner : role === "parent" ? `${s.learner} · ${s.tutor}` : s.tutor}
                       {s.rescheduled && " · déplacée"}
+                      {s.mode === "online" && " · en ligne"}
                     </span>
                     {s.status === "cancelled" && <span className="small error">Annulée : {s.cancel_reason}</span>}
+                    {s.status !== "planned" && s.status !== "cancelled" && (
+                      <span className={`small state ${s.status}`}>
+                        {s.status_label}
+                        {s.actual_start && ` · ${hour(s.actual_start)}`}
+                        {s.actual_end && `–${hour(s.actual_end)}`}
+                        {s.duration_minutes !== null && ` (${s.duration_minutes} min)`}
+                      </span>
+                    )}
+                    {s.meeting_url && s.status !== "cancelled" && <a className="small" href={s.meeting_url} target="_blank" rel="noopener">Rejoindre sur Google Meet</a>}
                   </div>
                 </div>
-                {!compact && (s.can_cancel || s.can_reschedule) && (
+                {!compact && (
                   <div className="session-actions">
+                    {s.can_start && role === "tutor" && <button className="primary small-btn" onClick={() => setTracking({ s, mode: "start" })}>Démarrer</button>}
+                    {s.can_start && role === "parent" && <button className="link" onClick={() => parentStart(s)}>Valider le début</button>}
+                    {s.can_finish && <button className="primary small-btn" onClick={() => setTracking({ s, mode: "finish" })}>Terminer</button>}
+                    {s.can_confirm && <Link className="primary small-btn" to={`${detailBase}/${s.id}`}>Compte rendu</Link>}
+                    {["completed", "confirmed", "disputed"].includes(s.status) && !s.can_confirm && <Link className="link" to={`${detailBase}/${s.id}`}>Compte rendu</Link>}
+                    {s.can_go_online && <button className="link" onClick={() => setTracking({ s, mode: "online" })}>En ligne</button>}
                     {s.can_reschedule && <button className="link" onClick={() => setActing({ s, mode: "move" })}>Déplacer</button>}
                     {s.can_cancel && <button className="link danger" onClick={() => setActing({ s, mode: "cancel" })}>Annuler</button>}
                   </div>
+                )}
+                {compact && ["completed", "confirmed", "disputed"].includes(s.status) && (
+                  <Link className="link" to={`${detailBase}/${s.id}`}>Compte rendu</Link>
                 )}
               </li>
             ))}
           </ul>
         </div>
       ))}
+      {notice && <p className="notice">{notice}</p>}
       {acting && <SessionDialog {...acting} onClose={() => setActing(null)} onDone={() => { setActing(null); load(); }} />}
+      {tracking && (
+        <SessionActionDialog sessionId={tracking.s.id} label={`${tracking.s.subject} · ${tracking.s.learner} · ${hour(tracking.s.start)}`}
+          mode={tracking.mode} online={tracking.s.mode === "online"} onClose={() => setTracking(null)} onDone={(m) => { setTracking(null); setNotice(m ?? null); load(); }} />
+      )}
     </>
   );
 }

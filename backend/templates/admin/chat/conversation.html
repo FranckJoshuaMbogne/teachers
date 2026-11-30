@@ -1,0 +1,16 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<p><a href="{% url 'admin-chat-inbox' %}">← Messagerie</a></p>
+<div style="max-width:720px">
+{% for m in items %}
+  <div style="margin:8px 0;padding:10px 12px;border-radius:10px;{% if m.sender.is_staff %}background:#e8eefb;margin-left:80px{% else %}background:var(--darkened-bg);margin-right:80px{% endif %}{% if m.hidden %};opacity:.5{% endif %}">
+    <small><strong>{% if m.sender.is_staff %}Administration{% else %}{{ m.sender.get_full_name }}{% endif %}</strong> · {{ m.created_at|date:"d/m H:i" }}{% if m.hidden %} · masqué{% endif %}</small>
+    <div style="white-space:pre-wrap">{{ m.body }}</div>
+  </div>
+{% empty %}<p>Pas encore de message.</p>{% endfor %}
+<form method="post" style="margin-top:16px">{% csrf_token %}
+  <textarea name="body" rows="3" style="width:100%" placeholder="{% if is_group %}Annonce au groupe…{% else %}Votre réponse…{% endif %}"></textarea>
+  <p><input type="submit" value="Envoyer" class="default"></p>
+</form>
+</div>
+{% endblock %}

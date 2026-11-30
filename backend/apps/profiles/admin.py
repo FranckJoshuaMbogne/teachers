@@ -46,7 +46,7 @@ class ParentProfileAdmin(admin.ModelAdmin):
 
 class AssignmentInline(admin.TabularInline):
     model = Assignment
-    fields = ("subject", "tutor", "share_percent", "active", "match_score", "end_reason")
+    fields = ("subject", "tutor", "monthly_amount_xaf", "share_percent", "active", "match_score", "end_reason")
     readonly_fields = ("subject", "tutor", "active", "match_score", "end_reason")
     extra = 0
     can_delete = False
@@ -95,7 +95,8 @@ class TutorProfileAdmin(admin.ModelAdmin):
     list_filter = ("validation_status", "user__status", "city", "subjects")
     search_fields = ("user__first_name", "user__last_name", "user__phone")
     filter_horizontal = ("neighborhoods", "subjects", "levels")
-    readonly_fields = ("user", "validation_status", "validated_at", "validated_by", "created_at", "blockers")
+    readonly_fields = ("user", "validation_status", "validated_at", "validated_by", "created_at", "blockers",
+                       "chat_link")
     inlines = RECRUITMENT_INLINES
     actions = ["validate_action", "reject_action", "suspend_action", "reactivate_action"]
 
@@ -110,6 +111,13 @@ class TutorProfileAdmin(admin.ModelAdmin):
     @admin.display(description="pièces à vérifier")
     def pending_documents(self, obj):
         return obj.documents.filter(status="pending").count()
+
+    @admin.display(description="messagerie")
+    def chat_link(self, obj):
+        from django.urls import reverse
+        from django.utils.html import format_html
+
+        return format_html('<a href="{}">Écrire au tuteur →</a>', reverse("admin-chat-start", args=[obj.pk]))
 
     @admin.display(description="reste à faire avant validation")
     def blockers(self, obj):
@@ -172,7 +180,7 @@ class TutorProfileAdmin(admin.ModelAdmin):
         if obj is None:
             return super().get_fieldsets(request, obj)
         return [
-            ("Décision", {"fields": ("user", "validation_status", "blockers", "default_share_percent",
+            ("Décision", {"fields": ("user", "chat_link", "validation_status", "blockers", "default_share_percent",
                                      "max_learners", "validated_at", "validated_by")}),
             ("Profil", {"fields": ("bio", "city", "neighborhoods", "subjects", "levels")}),
         ]

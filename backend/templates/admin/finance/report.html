@@ -1,0 +1,22 @@
+{% extends "admin/base_site.html" %}
+{% load teachers_admin %}
+{% block content %}
+<form method="get" style="margin-bottom:16px">
+  <label>Mois <input type="month" name="mois" value="{{ mois }}"></label>
+  <input type="submit" value="Afficher">
+  <a class="button" href="?mois={{ mois }}&format=csv">Exporter (Excel/CSV)</a>
+</form>
+<p>{{ d.paid_invoices }} facture(s) payée(s) sur {{ d.invoices }} · marge brute {{ d.gross_margin_pct }} % de l'encaissé</p>
+<table style="min-width:420px">
+  <tbody>{% for label, value in rows %}
+    <tr><td>{{ label }}</td><td style="text-align:right;font-weight:600">{{ value|xaf }}</td></tr>
+  {% endfor %}</tbody>
+</table>
+<h2 style="margin-top:24px">Soldes des tuteurs</h2>
+<table style="min-width:420px">
+  <thead><tr><th>Tuteur</th><th style="text-align:right">Solde dû</th></tr></thead>
+  <tbody>{% for b in d.tutor_balances %}<tr><td>{{ b.tutor }}</td><td style="text-align:right">{{ b.balance|xaf }}</td></tr>
+  {% empty %}<tr><td colspan="2">Aucun crédit pour l'instant.</td></tr>{% endfor %}</tbody>
+</table>
+<p style="margin-top:16px">Pour verser un tuteur : <a href="{% url 'admin:finance_tutorpayout_add' %}">enregistrer un versement</a>. Pour une charge : <a href="{% url 'admin:finance_expense_add' %}">ajouter une dépense</a>.</p>
+{% endblock %}

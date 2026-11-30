@@ -16,7 +16,9 @@ def admin_dashboard():
     from apps.diagnostics.models import Question
     from apps.matching.models import Assignment
     from apps.profiles.models import Learner, ParentProfile, TutorProfile
+    from apps.billing.models import Invoice, PaymentProof
     from apps.notifications.models import Delivery
+    from apps.support.models import Ticket
     from apps.recruitment.models import TutorDocument
     from apps.scheduling.models import Session
 
@@ -24,7 +26,14 @@ def admin_dashboard():
         return {"label": label, "count": count, "url": url, "urgent": urgent and count > 0}
 
     assigned = Assignment.objects.filter(active=True).values("learner")
+    today = timezone.localdate()
     return [
+        item("Paiements à vérifier", PaymentProof.objects.filter(status="submitted").count(),
+             reverse("admin:billing_paymentproof_changelist") + "?status__exact=submitted"),
+        item("Factures en retard", sum(1 for i in Invoice.objects.filter(status="open") if i.is_overdue(today)),
+             reverse("admin:billing_invoice_changelist") + "?status__exact=open"),
+        item("Tickets ouverts", Ticket.objects.exclude(status="resolved").count(),
+             reverse("admin:support_ticket_changelist")),
         item("Parents à valider", ParentProfile.objects.filter(validation_status="pending").count(),
              reverse("admin:profiles_parentprofile_changelist") + "?validation_status__exact=pending"),
         item("Candidatures tuteurs", TutorProfile.objects.filter(validation_status="applicant").filter(
@@ -52,3 +61,12 @@ def admin_dashboard():
         item("Envois en échec", Delivery.objects.filter(status="failed").count(),
              reverse("admin:notifications_delivery_changelist") + "?status__exact=failed"),
     ]
+
+
+@register.filter
+def xaf(value) -> str:
+    """40000 → « 40 000 FCFA »."""
+    try:
+        return f"{int(value):,}".replace(",", " ") + " FCFA"
+    except (TypeError, ValueError):
+        return value

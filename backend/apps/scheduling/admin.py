@@ -4,6 +4,7 @@ from django.shortcuts import redirect, render
 from django.utils import timezone
 
 from apps.core import events
+from apps.tracking.models import SessionReport
 
 from . import services
 from .models import Session, TutorAvailability, WeeklySlot
@@ -44,15 +45,72 @@ class CancelForm(forms.Form):
     reason = forms.CharField(label="Motif", max_length=300)
 
 
+class CloseForm(forms.Form):
+    actual_end = forms.DateTimeField(label="Heure de fin réelle (vérifiée auprès de la famille)",
+                                     widget=forms.DateTimeInput(attrs={"type": "datetime-local"}))
+    reason = forms.CharField(label="Motif / justification", max_length=300)
+
+
+class ReportInline(admin.StackedInline):
+    model = SessionReport
+    can_delete = False
+    extra = 0
+    readonly_fields = ("chapters", "exercises", "participation", "homework", "recommendation", "submitted_at")
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+
 @admin.register(Session)
 class SessionAdmin(admin.ModelAdmin):
-    list_display = ("scheduled_start", "assignment", "status", "late_cancellation", "cancel_reason")
-    list_filter = ("status", "late_cancellation", ("scheduled_start", admin.DateFieldListFilter))
+    list_display = ("scheduled_start", "assignment", "mode", "status", "actual_start", "actual_end", "duration",
+                    "deferred_validation", "late_cancellation")
+    list_filter = ("status", "mode", "deferred_validation", "late_cancellation",
+                   ("scheduled_start", admin.DateFieldListFilter))
     search_fields = ("assignment__learner__first_name", "assignment__learner__last_name",
                      "assignment__tutor__user__last_name")
     date_hierarchy = "scheduled_start"
-    readonly_fields = [f.name for f in Session._meta.fields]
-    actions = ["cancel_action"]
+    readonly_fields = [f.name for f in Session._meta.fields if f.name not in ("meeting_url", "start_code")]
+    exclude = ("start_code",)  # le code reste entre l'élève et sa famille
+    inlines = [ReportInline]
+    actions = ["cancel_action", "close_action"]
+
+    @admin.display(description="durée (min)")
+    def duration(self, obj):
+        return obj.duration_minutes
+
+    def save_model(self, request, obj, form, change):
+        from apps.tracking import services as tracking
+
+        if change and "meeting_url" in form.changed_data and obj.meeting_url:
+            try:
+                tracking.set_meeting_url(actor=request.user, session=obj, url=obj.meeting_url)
+            except tracking.TrackingError as exc:
+                self.message_user(request, str(exc), messages.ERROR)
+            return
+        super().save_model(request, obj, form, change)
+
+    @admin.action(description="Clôturer une séance oubliée (heure de fin et motif)")
+    def close_action(self, request, queryset):
+        from apps.tracking import services as tracking
+
+        if "apply" in request.POST:
+            form = CloseForm(request.POST)
+            if form.is_valid():
+                end = form.cleaned_data["actual_end"]
+                for s in queryset:
+                    try:
+                        tracking.admin_close(actor=request.user, session=s, actual_end=end,
+                                             reason=form.cleaned_data["reason"])
+                    except tracking.TrackingError as exc:
+                        self.message_user(request, f"{s} : {exc}", messages.WARNING)
+                return redirect(request.get_full_path())
+        else:
+            form = CloseForm()
+        return render(request, "admin/reason_action.html", {
+            **self.admin_site.each_context(request), "title": "Clôturer des séances", "objects": queryset,
+            "form": form, "action": "close_action",
+            "selected": request.POST.getlist(admin.helpers.ACTION_CHECKBOX_NAME)})
 
     def has_add_permission(self, request):
         return False

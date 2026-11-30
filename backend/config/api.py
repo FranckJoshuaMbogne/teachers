@@ -3,7 +3,11 @@ from ninja import NinjaAPI
 
 from apps.accounts.api import router as auth_router
 from apps.accounts.services import AuthError
+from apps.billing.api import router as billing_router
+from apps.billing.services import BillingError
 from apps.catalog.api import router as catalog_router
+from apps.chat.api import router as chat_router
+from apps.chat.services import ChatError
 from apps.core.api import router as core_router
 from apps.diagnostics.api import router as diagnostics_router
 from apps.diagnostics.services import DiagnosticError
@@ -11,6 +15,8 @@ from apps.matching.services import MatchingError
 from apps.notifications.api import router as notifications_router
 from apps.scheduling.api import router as scheduling_router
 from apps.scheduling.services import SchedulingError
+from apps.tracking.api import router as tracking_router
+from apps.tracking.services import TrackingError
 from apps.matching.api import router as tutor_router
 from apps.profiles.api import router as parent_router
 from apps.profiles.api_learner import router as learner_router
@@ -32,6 +38,9 @@ api.add_router("/catalog", catalog_router)
 api.add_router("/diagnostics", diagnostics_router)
 api.add_router("/notifications", notifications_router)
 api.add_router("/scheduling", scheduling_router)
+api.add_router("/tracking", tracking_router)
+api.add_router("/billing", billing_router)
+api.add_router("/chat", chat_router)
 
 
 
@@ -46,3 +55,6 @@ api.add_exception_handler(RecruitmentError, _business_error)
 api.add_exception_handler(DiagnosticError, _business_error)
 api.add_exception_handler(MatchingError, _business_error)
 api.add_exception_handler(SchedulingError, _business_error)
+api.add_exception_handler(TrackingError, _business_error)
+api.add_exception_handler(BillingError, _business_error)
+api.add_exception_handler(ChatError, _business_error)

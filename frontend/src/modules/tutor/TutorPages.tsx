@@ -4,6 +4,7 @@ import { ErrorNote, PinReveal, Shell } from "../../components/ui";
 import { api, ApiError } from "../../lib/api";
 import { Link } from "react-router-dom";
 
+import { OverdueFamilies } from "../billing/BillingPages";
 import { SessionList } from "../calendar/CalendarPages";
 import { Application, ApplicationPanel } from "../recruitment/RecruitmentPages";
 
@@ -53,6 +54,14 @@ export function TutorHome() {
       {app?.probation_until && (
         <p className="notice">Période probatoire jusqu'au {new Date(app.probation_until).toLocaleDateString("fr-FR")}.</p>
       )}
+      {me?.validation_status === "validated" && (
+        <div className="quick-links">
+          <Link to="/tuteur/solde" className="card quick">Mon solde</Link>
+          <Link to="/tuteur/messages" className="card quick">Messages</Link>
+          <Link to="/tuteur/groupes" className="card quick">Groupes</Link>
+        </div>
+      )}
+      {me?.validation_status === "validated" && <OverdueFamilies />}
       {me?.validation_status === "validated" && (
         <section>
           <div className="section-head">

@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { HelpButton, Shell } from "../../components/ui";
 import { api, LearnerDiagnostic } from "../../lib/api";
 import { NextSessionCard, SessionList } from "../calendar/CalendarPages";
+import { TodayCodes } from "../calendar/SessionActions";
 import { ScoreBars } from "../diagnostics/DiagnosticPages";
 
 interface AvailableTest {
@@ -38,6 +39,7 @@ export function LearnerHome() {
     <Shell title={me ? `Salut ${me.first_name} !` : "Mon espace"}>
       {me && (
         <>
+          <TodayCodes who="learner" />
           <div className="card id-card">
             <span className="muted small">Matricule</span>
             <strong>{me.matricule}</strong>

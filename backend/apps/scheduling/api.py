@@ -1,5 +1,6 @@
 from datetime import date, datetime, time, timedelta
 
+from django.conf import settings
 from django.db.models import Q
 from django.utils import timezone
 from ninja import Router, Schema
@@ -19,6 +20,16 @@ class SessionOut(Schema):
     start: str
     end: str
     status: str
+    status_label: str
+    mode: str
+    meeting_url: str
+    actual_start: str | None
+    actual_end: str | None
+    duration_minutes: int | None
+    can_start: bool
+    can_finish: bool
+    can_confirm: bool
+    can_go_online: bool
     subject: str
     learner: str
     tutor: str
@@ -57,11 +68,22 @@ def _sessions_for(user: User):
 
 def _out(s: Session, user: User) -> dict:
     a = s.assignment
-    future = s.status == Session.Status.PLANNED and s.scheduled_start > timezone.now()
+    now = timezone.now()
+    future = s.status == Session.Status.PLANNED and s.scheduled_start > now
     paused = a.learner.parent.user.status != "active"
+    startable = (s.status == Session.Status.PLANNED and not paused
+                 and s.scheduled_start - timedelta(minutes=settings.SESSION_START_WINDOW_MINUTES) <= now <= s.scheduled_end)
+    local = lambda dt: timezone.localtime(dt, LOCAL_TZ).isoformat() if dt else None  # noqa: E731
     return {
         "id": s.pk, "start": timezone.localtime(s.scheduled_start, LOCAL_TZ).isoformat(),
         "end": timezone.localtime(s.scheduled_end, LOCAL_TZ).isoformat(), "status": s.status,
+        "status_label": s.get_status_display(), "mode": s.mode, "meeting_url": s.meeting_url,
+        "actual_start": local(s.actual_start), "actual_end": local(s.actual_end),
+        "duration_minutes": s.duration_minutes,
+        "can_start": startable and user.role in (User.Role.TUTOR, User.Role.PARENT),
+        "can_finish": s.status == Session.Status.STARTED and user.role == User.Role.TUTOR,
+        "can_confirm": s.status == Session.Status.COMPLETED and user.role == User.Role.PARENT,
+        "can_go_online": future and not paused and s.mode == Session.Mode.HOME and user.role == User.Role.PARENT,
         "subject": a.subject.label(a.learner.subsystem.code), "learner": a.learner.first_name,
         "tutor": a.tutor.user.get_full_name(),  # jamais le numéro
         "cancel_reason": s.cancel_reason if s.status == Session.Status.CANCELLED else "",

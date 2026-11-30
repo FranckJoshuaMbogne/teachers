@@ -5,7 +5,10 @@ import { registerSW } from "virtual:pwa-register";
 
 import { loadSession, Role } from "./lib/session";
 import { HomePage, ParentLoginPage, ParentRegisterPage, PinLoginPage } from "./modules/auth/AuthPages";
+import { PaymentsPage, TutorBalancePage } from "./modules/billing/BillingPages";
 import { AvailabilityPage, ParentCalendarPage } from "./modules/calendar/CalendarPages";
+import { SessionDetailPage } from "./modules/calendar/SessionActions";
+import { GroupChatPage, TutorGroupsPage, TutorMessagesPage } from "./modules/chat/ChatPages";
 import { CatalogPage } from "./modules/catalog/CatalogPage";
 import { ParentDiagnosticPage, TakeTestPage } from "./modules/diagnostics/DiagnosticPages";
 import { LearnerHome } from "./modules/learner/LearnerPages";
@@ -16,6 +19,7 @@ import { TutorHome } from "./modules/tutor/TutorPages";
 import "./styles.css";
 
 registerSW({ immediate: true });
+void import("./lib/offline").then((m) => m.flushQueue());
 
 function RequireAuth({ children }: { children: JSX.Element }) {
   return loadSession() ? children : <Navigate to="/" replace />;
@@ -38,6 +42,14 @@ createRoot(document.getElementById("root")!).render(
         <Route path="/offres" element={<CatalogPage />} />
         <Route path="/notifications" element={<RequireAuth><NotificationsPage /></RequireAuth>} />
         <Route path="/parent/calendrier" element={<RequireRole role="parent"><ParentCalendarPage /></RequireRole>} />
+        <Route path="/parent/paiements" element={<RequireRole role="parent"><PaymentsPage /></RequireRole>} />
+        <Route path="/parent/seance/:sessionId" element={<RequireRole role="parent"><SessionDetailPage /></RequireRole>} />
+        <Route path="/eleve/seance/:sessionId" element={<RequireRole role="learner"><SessionDetailPage /></RequireRole>} />
+        <Route path="/tuteur/seance/:sessionId" element={<RequireRole role="tutor"><SessionDetailPage /></RequireRole>} />
+        <Route path="/tuteur/solde" element={<RequireRole role="tutor"><TutorBalancePage /></RequireRole>} />
+        <Route path="/tuteur/messages" element={<RequireRole role="tutor"><TutorMessagesPage /></RequireRole>} />
+        <Route path="/tuteur/groupes" element={<RequireRole role="tutor"><TutorGroupsPage /></RequireRole>} />
+        <Route path="/tuteur/groupes/:groupId" element={<RequireRole role="tutor"><GroupChatPage /></RequireRole>} />
         <Route path="/tuteur/disponibilites" element={<RequireRole role="tutor"><AvailabilityPage /></RequireRole>} />
         <Route path="/devenir-tuteur" element={<ApplyPage />} />
         <Route path="/parent/enfant/:learnerId/diagnostic" element={<RequireRole role="parent"><ParentDiagnosticPage /></RequireRole>} />

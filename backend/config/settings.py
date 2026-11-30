@@ -43,6 +43,11 @@ INSTALLED_APPS = [
     "apps.notifications",  # M04 Notifications (in-app, push, e-mail)
     "apps.matching",     # M13 Matching & affectation
     "apps.scheduling",   # M14 Disponibilités, créneaux, calendrier
+    "apps.tracking",     # M15 Suivi des séances (code élève, début/fin, compte rendu)
+    "apps.billing",      # M19 Paiements manuels
+    "apps.support",      # M21 Support & litiges
+    "apps.finance",      # M23 Finance & comptabilité
+    "apps.chat",         # M24 Messagerie interne & groupes
 ]
 
 MIDDLEWARE = [
@@ -150,9 +155,24 @@ CELERY_TIMEZONE = TIME_ZONE
 CELERY_BEAT_SCHEDULE = {
     "generer-seances": {"task": "apps.scheduling.tasks.generate_upcoming_sessions", "schedule": 60 * 60 * 6},
     "rappels-seances": {"task": "apps.scheduling.tasks.send_session_reminders", "schedule": 60 * 10},
+    "surveillance-seances": {"task": "apps.tracking.tasks.watch_sessions", "schedule": 60 * 5},
+    "facturation-quotidienne": {"task": "apps.billing.tasks.daily_billing", "schedule": 60 * 60 * 6},
 }
 # Horizon de génération des séances à partir des créneaux hebdomadaires
 SCHEDULING_HORIZON_DAYS = int(env("SCHEDULING_HORIZON_DAYS", "21"))
+# Suivi des séances (M15)
+SESSION_START_WINDOW_MINUTES = int(env("SESSION_START_WINDOW_MINUTES", "30"))  # démarrage possible 30 min avant
+SESSION_LATE_GRACE_MINUTES = int(env("SESSION_LATE_GRACE_MINUTES", "15"))
+SESSION_DISPUTE_HOURS = int(env("SESSION_DISPUTE_HOURS", "24"))
+SESSION_CODE_MAX_ATTEMPTS = 5
+
+# Paiements (M19) — règles décidées avec la direction
+PAYMENT_DUE_DAY = 5                 # le mois M se paie au plus tard le 5 du mois M+1
+PAYMENT_REMINDER_DAYS = (25, "last", 5)
+DEROGATION_OPTIONS = (5, 10, 15)    # jours de prolongation possibles
+PENALTY_RATE_PERCENT = int(env("PENALTY_RATE_PERCENT", "25"))
+PENALTY_TUTOR_SHARE_PERCENT = int(env("PENALTY_TUTOR_SHARE_PERCENT", "0"))  # décision en attente : 0 = tout à Teachers
+
 # Délai minimum pour annuler une séance (heures)
 SCHEDULING_CANCEL_NOTICE_HOURS = int(env("SCHEDULING_CANCEL_NOTICE_HOURS", "12"))
 

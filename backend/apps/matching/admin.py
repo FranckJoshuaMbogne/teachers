@@ -13,11 +13,13 @@ class EndForm(forms.Form):
 @admin.register(Assignment)
 class AssignmentAdmin(admin.ModelAdmin):
     search_help_text = "Nom de l'élève, matricule ou nom du tuteur"
-    list_display = ("learner", "subject", "tutor", "share_percent", "active", "match_score", "created_at")
+    list_display = ("learner", "subject", "tutor", "monthly_amount_xaf", "share_percent", "active", "match_score",
+                    "created_at")
+    list_editable = ("monthly_amount_xaf", "share_percent")
     list_filter = ("active", "subject")
     search_fields = ("learner__first_name", "learner__last_name", "learner__user__matricule",
                      "tutor__user__first_name", "tutor__user__last_name")
-    fields = ("learner", "subject", "tutor", "share_percent", "active", "match_score", "created_by", "created_at",
+    fields = ("learner", "subject", "tutor", "monthly_amount_xaf", "share_percent", "active", "match_score", "created_by", "created_at",
               "ended_at", "end_reason")
     readonly_fields = ("learner", "subject", "tutor", "active", "match_score", "created_by", "created_at",
                        "ended_at", "end_reason")

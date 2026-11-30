@@ -1,0 +1,14 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<h2>Discussions directes</h2>
+<table style="width:100%">
+  <thead><tr><th>Tuteur</th><th>Dernier message</th><th>Non lus</th><th></th></tr></thead>
+  <tbody>{% for r in rows %}
+    <tr><td>{{ r.thread.tutor.user.get_full_name }}</td><td>{{ r.preview }}<br><small>{{ r.last|date:"d/m H:i" }}</small></td>
+        <td>{% if r.unread %}<strong>{{ r.unread }}</strong>{% else %}0{% endif %}</td>
+        <td><a href="{% url 'admin-chat-thread' r.thread.pk %}">Ouvrir →</a></td></tr>
+  {% empty %}<tr><td colspan="4">Aucune discussion. Pour écrire à un tuteur : fiche du tuteur → « Écrire ».</td></tr>{% endfor %}</tbody>
+</table>
+<h2 style="margin-top:24px">Groupes</h2>
+<ul>{% for g in groups %}<li><a href="{% url 'admin-chat-group' g.pk %}">{{ g.name }}</a> · {{ g.n }} membre(s)</li>{% empty %}<li>Les groupes se créent à la validation des tuteurs.</li>{% endfor %}</ul>
+{% endblock %}
