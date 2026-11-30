@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import City, Level, Neighborhood, Series, Subject, Subsystem
+from .models import City, Exam, Level, Neighborhood, Series, Subject, Subsystem
 
 
 @admin.register(Subsystem)
@@ -45,3 +45,9 @@ class NeighborhoodAdmin(admin.ModelAdmin):
     list_display = ("name", "city", "active")
     list_filter = ("city", "active")
     search_fields = ("name",)
+
+
+@admin.register(Exam)
+class ExamAdmin(admin.ModelAdmin):
+    list_display = ("name", "subsystem", "level", "active")
+    list_filter = ("subsystem", "active")

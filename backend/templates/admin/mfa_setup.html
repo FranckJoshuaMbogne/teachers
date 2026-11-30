@@ -1,0 +1,16 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<p>Le back-office Teachers donne accès aux données des familles : la double authentification est obligatoire.</p>
+<ol>
+  <li>Installez Google Authenticator, Microsoft Authenticator ou Authy sur votre téléphone.</li>
+  <li>Scannez ce code, ou saisissez la clé à la main.</li>
+  <li>Entrez le code à 6 chiffres affiché par l'application.</li>
+</ol>
+<div style="margin:1rem 0">{{ qr }}</div>
+<p>Clé : <code style="font-size:1.1em">{{ secret }}</code></p>
+<form method="post">{% csrf_token %}
+  {% if error %}<p class="errornote">{{ error }}</p>{% endif %}
+  <p><input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" autofocus placeholder="123456"></p>
+  <input type="submit" value="Activer" class="default">
+</form>
+{% endblock %}

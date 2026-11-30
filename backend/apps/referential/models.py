@@ -93,6 +93,23 @@ class Subject(models.Model):
         return (self.name_en or self.name) if subsystem_code == "EN" else self.name
 
 
+class Exam(models.Model):
+    """Examen officiel préparé sur la plateforme (CEP, BEPC, Bac, GCE…)."""
+
+    subsystem = models.ForeignKey(Subsystem, on_delete=models.PROTECT, related_name="exams")
+    code = models.SlugField(max_length=30, unique=True)
+    name = models.CharField(max_length=80)
+    level = models.ForeignKey(Level, on_delete=models.PROTECT, verbose_name="classe d'examen")
+    active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["subsystem", "level__order"]
+        verbose_name = "examen"
+
+    def __str__(self) -> str:
+        return self.name
+
+
 class City(models.Model):
     name = models.CharField(max_length=60, unique=True)
     active = models.BooleanField(default=True)

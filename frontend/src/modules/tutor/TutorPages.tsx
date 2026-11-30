@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import { ErrorNote, PinReveal, Shell } from "../../components/ui";
 import { api, ApiError } from "../../lib/api";
+import { Application, ApplicationPanel } from "../recruitment/RecruitmentPages";
 
 interface TutorMe {
   first_name: string;
@@ -25,8 +26,10 @@ export function TutorHome() {
   const [learners, setLearners] = useState<TutorLearner[]>([]);
   const [reveal, setReveal] = useState<{ matricule: string; pin: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [app, setApp] = useState<Application | null>(null);
 
   useEffect(() => {
+    api<Application>("/recruitment/me").then(setApp).catch(() => {});
     api<TutorMe>("/tutor/me").then(setMe).catch(() => {});
     api<TutorLearner[]>("/tutor/learners").then(setLearners).catch(() => {});
   }, []);
@@ -43,9 +46,11 @@ export function TutorHome() {
 
   return (
     <Shell title={me ? `Bonjour ${me.first_name}` : "Espace tuteur"}>
-      {me && me.validation_status !== "validated" && (
-        <p className="notice">Votre profil est en cours de validation par Teachers.</p>
+      {me && me.validation_status !== "validated" && app && <ApplicationPanel app={app} onChange={setApp} />}
+      {app?.probation_until && (
+        <p className="notice">Période probatoire jusqu'au {new Date(app.probation_until).toLocaleDateString("fr-FR")}.</p>
       )}
+      {me?.validation_status === "validated" && (
       <section>
         <h2>Mes élèves</h2>
         <ErrorNote message={error} />
@@ -70,6 +75,7 @@ export function TutorHome() {
           ))}
         </ul>
       </section>
+      )}
       {reveal && <PinReveal {...reveal} onClose={() => setReveal(null)} />}
     </Shell>
   );

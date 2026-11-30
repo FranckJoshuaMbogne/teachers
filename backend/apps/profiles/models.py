@@ -15,8 +15,9 @@ class ParentProfile(models.Model):
         WAVE = "wave", "Wave"
 
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="parent_profile")
-    city = models.ForeignKey("referential.City", null=True, blank=True, on_delete=models.PROTECT)
-    neighborhood = models.ForeignKey("referential.Neighborhood", null=True, blank=True, on_delete=models.PROTECT)
+    city = models.ForeignKey("referential.City", null=True, blank=True, on_delete=models.PROTECT, verbose_name="ville")
+    neighborhood = models.ForeignKey("referential.Neighborhood", null=True, blank=True, on_delete=models.PROTECT,
+                                     verbose_name="quartier")
     address_details = models.TextField(
         "précisions d'adresse", blank=True,
         help_text="Communiquées au tuteur uniquement après affectation.",
@@ -79,8 +80,8 @@ class TutorProfile(models.Model):
         REJECTED = "rejected", "Refusé"
 
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="tutor_profile")
-    bio = models.TextField(blank=True)
-    city = models.ForeignKey("referential.City", null=True, blank=True, on_delete=models.PROTECT)
+    bio = models.TextField("présentation", blank=True)
+    city = models.ForeignKey("referential.City", null=True, blank=True, on_delete=models.PROTECT, verbose_name="ville")
     neighborhoods = models.ManyToManyField("referential.Neighborhood", verbose_name="quartiers desservis", blank=True)
     subjects = models.ManyToManyField("referential.Subject", verbose_name="matières", blank=True)
     levels = models.ManyToManyField("referential.Level", verbose_name="classes", blank=True)

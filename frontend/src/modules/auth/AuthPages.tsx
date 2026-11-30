@@ -52,6 +52,10 @@ export function HomePage() {
           <span>Mon téléphone et mon PIN</span>
         </Link>
       </div>
+      <div className="home-links">
+        <Link to="/offres">Voir nos offres</Link>
+        <Link to="/devenir-tuteur">Devenir tuteur</Link>
+      </div>
     </Shell>
   );
 }

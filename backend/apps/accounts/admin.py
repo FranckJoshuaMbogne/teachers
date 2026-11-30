@@ -4,7 +4,7 @@ from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.shortcuts import redirect, render
 
 from . import services
-from .models import User
+from .models import AdminTOTPDevice, User
 
 
 class SuspendForm(forms.Form):
@@ -69,3 +69,15 @@ class UserAdmin(BaseUserAdmin):
             services.reactivate_parent(actor=request.user, parent=parent, request=request)
             count += 1
         self.message_user(request, f"{count} compte(s) réactivé(s).", messages.SUCCESS)
+
+
+@admin.register(AdminTOTPDevice)
+class AdminTOTPDeviceAdmin(admin.ModelAdmin):
+    """Supprimer la ligne d'un admin qui a perdu son téléphone : il réactivera la double authentification."""
+
+    list_display = ("user", "confirmed_at")
+    readonly_fields = ("user", "confirmed_at")
+    exclude = ("secret", "last_used_step")
+
+    def has_add_permission(self, request):
+        return False

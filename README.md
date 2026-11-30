@@ -22,6 +22,18 @@ Règles appliquées dans le code :
 - PIN oublié : bouton « Réinitialiser » (tuteur pour ses élèves, admin pour les tuteurs). Le nouveau PIN s'affiche une seule fois.
 - « Suspendre » (admin, motif obligatoire) : le parent et tous ses enfants perdent l'accès immédiatement ; « Réactiver » rétablit l'accès.
 
+## Lot 2 — Offre, tuteurs, diagnostic (livré)
+
+| Module | Contenu |
+| --- | --- |
+| M10 Recrutement (`recruitment`) | Candidature publique « Devenir tuteur » (parcours, quartiers, matières par cycle), vérification du téléphone par SMS puis PIN. Dépôt des pièces (PDF/JPG/PNG, 10 Mo, contenu vérifié) stockées hors du dossier public et lisibles seulement depuis le back-office. Compétences validées une à une, entretiens et tests notés. Validation bloquée tant qu'il manque : pièce d'identité acceptée, diplôme accepté, compétence validée, entretien concluant. Période probatoire de 30 jours. Refus et suspension avec motif |
+| M11 Catalogue (`catalog`) | Examens (CEP, BEPC, Probatoire, Bac, FSLC, GCE O/A Level), 10 offres de départ (cours à domicile, remise à niveau, stage de vacances, préparations d'examen). Tarifs indicatifs par cycle, rythme et ville, saisis par l'admin ; sans tarif, la page affiche « Tarif sur devis après diagnostic » |
+| M12 Diagnostic (`diagnostics`) | Questionnaire parent (objectifs, moyennes, ressenti, chapitres difficiles, disponibilités). Banque de questions à choix multiple : seules les questions validées par l'équipe pédagogique entrent dans les tests ; toute modification la renvoie en relecture. Test de niveau élève (5 à 15 questions de sa classe, bonne réponse jamais envoyée au téléphone), score par chapitre, niveau de confiance, recommandation. Score actuel par matière visible par le parent, l'élève et le tuteur affecté |
+| M22 Tableau de bord (base) | Accueil du back-office : parents à valider, candidatures, pièces à vérifier, élèves sans tuteur, questions à relire, comptes suspendus |
+| Double authentification | Obligatoire pour le back-office (TOTP : Google Authenticator, Microsoft Authenticator, Authy). Code non réutilisable, déconnexion après 5 codes faux. Admin qui a perdu son téléphone : supprimer sa ligne dans « Double authentification » |
+
+La banque de questions est vide au départ : l'équipe pédagogique les saisit dans « Questions », puis les valide. Il faut au moins 5 questions validées pour une matière et une classe avant que le test apparaisse chez l'élève.
+
 ## Back-office admin
 
 `/admin/` (Django Admin) :
@@ -45,7 +57,8 @@ cp .env.example .env && export $(grep -v '^#' .env | xargs)
 cd backend
 python manage.py migrate
 python manage.py seed_referential
-python manage.py createsuperuser   # puis mettre role = admin dans le back-office
+python manage.py seed_catalog
+python manage.py createsuperuser   # puis mettre role = admin ; la double authentification sera demandée
 python manage.py runserver
 
 # Front-end (autre terminal)
@@ -57,7 +70,7 @@ En développement, les SMS (codes OTP) s'affichent dans la console du serveur Dj
 ## Tests
 
 ```bash
-cd backend && python -m pytest       # 17 tests : parcours d'inscription, PIN, verrouillage, suspension, confidentialité des numéros, admin
+cd backend && python -m pytest       # 33 tests : inscription, PIN, suspension, confidentialité, recrutement, pièces, catalogue, diagnostic, double authentification
 cd frontend && npm run build         # vérification TypeScript + build PWA
 ```
 
@@ -79,7 +92,13 @@ Documentation interactive : `/api/v1/docs`.
 | POST | `/api/v1/tutor/learners/{id}/reset-pin` | tuteur (élèves affectés uniquement) |
 | GET | `/api/v1/referential/levels` · `/series` · `/subjects` · `/cities` · `/neighborhoods` | public |
 | GET | `/api/v1/core/service` | public |
+| POST | `/api/v1/recruitment/apply` · `/recruitment/confirm-phone` | public |
+| GET, POST | `/api/v1/recruitment/me` · `/recruitment/me/documents` | tuteur |
+| GET | `/api/v1/catalog/offers` · `/catalog/offers/{code}` | public |
+| GET, POST | `/api/v1/diagnostics/learners/{id}` | parent (POST), parent / tuteur affecté (GET) |
+| GET | `/api/v1/diagnostics/me` · `/diagnostics/tests` | élève |
+| POST | `/api/v1/diagnostics/tests/{subject_id}/start` · `/diagnostics/tests/run/{id}/submit` | élève |
 
 ## Prochains lots
 
-Lot 2 : recrutement des tuteurs (M10), catalogue (M11), diagnostic (M12). Lot 3 : matching, réservations, notifications. Lot 4 : séances avec OTP élève, paiements manuels, finance, chat admin. Détail dans le doc d'architecture du projet.
+Lot 3 : matching, réservations, notifications. Lot 4 : séances avec OTP élève, paiements manuels, finance, chat admin. Détail dans le doc d'architecture du projet.

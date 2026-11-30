@@ -1,6 +1,6 @@
 from ninja import Router, Schema
 
-from .models import City, Level, Neighborhood, Series, Subject
+from .models import City, Exam, Level, Neighborhood, Series, Subject
 
 router = Router(tags=["referential"], auth=None)
 
@@ -72,3 +72,17 @@ def cities(request):
 @router.get("/neighborhoods", response=list[NeighborhoodOut])
 def neighborhoods(request, city_id: int):
     return Neighborhood.objects.filter(active=True, city_id=city_id)
+
+
+class ExamOut(Schema):
+    id: int
+    code: str
+    name: str
+    subsystem: str
+    level: str
+
+
+@router.get("/exams", response=list[ExamOut])
+def exams(request):
+    return [{"id": e.id, "code": e.code, "name": e.name, "subsystem": e.subsystem.code, "level": e.level.name}
+            for e in Exam.objects.filter(active=True).select_related("subsystem", "level")]

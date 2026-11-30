@@ -1,7 +1,11 @@
 from django import forms
 from django.contrib import admin, messages
+from django.shortcuts import redirect, render
 
+from apps.accounts import services as accounts
 from apps.matching.models import Assignment
+from apps.recruitment import services as recruitment
+from apps.recruitment.admin import RECRUITMENT_INLINES, save_recruitment_formset
 
 from . import services
 from .models import Learner, ParentProfile, TutorProfile
@@ -67,14 +71,79 @@ class TutorCreateForm(forms.ModelForm):
         fields = ("bio", "city", "default_share_percent")
 
 
+class ReasonForm(forms.Form):
+    reason = forms.CharField(label="Motif", widget=forms.Textarea(attrs={"rows": 3}))
+
+
 @admin.register(TutorProfile)
 class TutorProfileAdmin(admin.ModelAdmin):
-    list_display = ("__str__", "validation_status", "default_share_percent", "city", "created_at")
-    list_filter = ("validation_status", "city", "subjects")
+    list_display = ("__str__", "validation_status", "account_status", "phone_ok", "pending_documents",
+                    "default_share_percent", "city", "created_at")
+    list_filter = ("validation_status", "user__status", "city", "subjects")
     search_fields = ("user__first_name", "user__last_name", "user__phone")
     filter_horizontal = ("neighborhoods", "subjects", "levels")
-    readonly_fields = ("user", "validated_at", "validated_by", "created_at")
-    actions = ["validate_action"]
+    readonly_fields = ("user", "validation_status", "validated_at", "validated_by", "created_at", "blockers")
+    inlines = RECRUITMENT_INLINES
+    actions = ["validate_action", "reject_action", "suspend_action", "reactivate_action"]
+
+    @admin.display(description="compte")
+    def account_status(self, obj):
+        return obj.user.get_status_display()
+
+    @admin.display(description="tél. vérifié", boolean=True)
+    def phone_ok(self, obj):
+        return obj.user.phone_verified
+
+    @admin.display(description="pièces à vérifier")
+    def pending_documents(self, obj):
+        return obj.documents.filter(status="pending").count()
+
+    @admin.display(description="reste à faire avant validation")
+    def blockers(self, obj):
+        if obj.validation_status != TutorProfile.Validation.APPLICANT:
+            return "—"
+        return ", ".join(recruitment.validation_blockers(obj)) or "Prêt à valider"
+
+    def get_inlines(self, request, obj):
+        return RECRUITMENT_INLINES if obj else []
+
+    def save_formset(self, request, form, formset, change):
+        save_recruitment_formset(request, formset)
+
+    def _reason_action(self, request, queryset, action, title, apply):
+        if "apply" in request.POST:
+            form = ReasonForm(request.POST)
+            if form.is_valid():
+                for obj in queryset:
+                    try:
+                        apply(obj, form.cleaned_data["reason"])
+                    except Exception as exc:  # noqa: BLE001 — affiché à l'admin
+                        self.message_user(request, f"{obj} : {exc}", messages.ERROR)
+                self.message_user(request, "Action effectuée.", messages.SUCCESS)
+                return redirect(request.get_full_path())
+        else:
+            form = ReasonForm()
+        return render(request, "admin/reason_action.html", {
+            **self.admin_site.each_context(request), "title": title, "objects": queryset, "form": form,
+            "action": action, "selected": request.POST.getlist(admin.helpers.ACTION_CHECKBOX_NAME),
+        })
+
+    @admin.action(description="Refuser la candidature")
+    def reject_action(self, request, queryset):
+        return self._reason_action(request, queryset, "reject_action", "Refuser des candidatures",
+                                   lambda t, r: recruitment.reject(actor=request.user, tutor=t, reason=r, request=request))
+
+    @admin.action(description="Suspendre le tuteur")
+    def suspend_action(self, request, queryset):
+        return self._reason_action(request, queryset, "suspend_action", "Suspendre des tuteurs",
+                                   lambda t, r: accounts.suspend_tutor(actor=request.user, tutor=t.user, reason=r,
+                                                                       request=request))
+
+    @admin.action(description="Réactiver le tuteur")
+    def reactivate_action(self, request, queryset):
+        for tutor in queryset.filter(user__status="suspended"):
+            accounts.reactivate_tutor(actor=request.user, tutor=tutor.user, request=request)
+        self.message_user(request, "Tuteurs réactivés.", messages.SUCCESS)
 
     def get_form(self, request, obj=None, **kwargs):
         if obj is None:
@@ -85,6 +154,15 @@ class TutorProfileAdmin(admin.ModelAdmin):
         if obj is None:
             return ("phone", "first_name", "last_name", "bio", "city", "default_share_percent")
         return super().get_fields(request, obj)
+
+    def get_fieldsets(self, request, obj=None):
+        if obj is None:
+            return super().get_fieldsets(request, obj)
+        return [
+            ("Décision", {"fields": ("user", "validation_status", "blockers", "default_share_percent",
+                                     "validated_at", "validated_by")}),
+            ("Profil", {"fields": ("bio", "city", "neighborhoods", "subjects", "levels")}),
+        ]
 
     def save_model(self, request, obj, form, change):
         if change:
@@ -109,8 +187,11 @@ class TutorProfileAdmin(admin.ModelAdmin):
         if change:
             super().save_related(request, form, formsets, change)
 
-    @admin.action(description="Valider le tuteur")
+    @admin.action(description="Valider le tuteur (pièces, compétences et entretien requis)")
     def validate_action(self, request, queryset):
         for tutor in queryset.exclude(validation_status=TutorProfile.Validation.VALIDATED):
-            services.validate_tutor(actor=request.user, tutor=tutor, request=request)
-        self.message_user(request, "Tuteurs validés.", messages.SUCCESS)
+            try:
+                recruitment.approve(actor=request.user, tutor=tutor, request=request)
+                self.message_user(request, f"{tutor} validé (période probatoire en cours).", messages.SUCCESS)
+            except recruitment.RecruitmentError as exc:
+                self.message_user(request, f"{tutor} : {exc}", messages.WARNING)

@@ -1,7 +1,17 @@
 import { useEffect, useState } from "react";
 
+import { Link } from "react-router-dom";
+
 import { HelpButton, Shell } from "../../components/ui";
-import { api } from "../../lib/api";
+import { api, LearnerDiagnostic } from "../../lib/api";
+import { ScoreBars } from "../diagnostics/DiagnosticPages";
+
+interface AvailableTest {
+  subject_id: number;
+  subject: string;
+  last_score_pct: number | null;
+  in_progress: boolean;
+}
 
 interface LearnerMe {
   first_name: string;
@@ -15,7 +25,13 @@ interface LearnerMe {
 
 export function LearnerHome() {
   const [me, setMe] = useState<LearnerMe | null>(null);
-  useEffect(() => void api<LearnerMe>("/learner/me").then(setMe).catch(() => {}), []);
+  const [diag, setDiag] = useState<LearnerDiagnostic | null>(null);
+  const [tests, setTests] = useState<AvailableTest[]>([]);
+  useEffect(() => {
+    api<LearnerMe>("/learner/me").then(setMe).catch(() => {});
+    api<LearnerDiagnostic>("/diagnostics/me").then(setDiag).catch(() => {});
+    api<AvailableTest[]>("/diagnostics/tests").then(setTests).catch(() => {});
+  }, []);
 
   return (
     <Shell title={me ? `Salut ${me.first_name} !` : "Mon espace"}>
@@ -47,8 +63,32 @@ export function LearnerHome() {
           </section>
 
           <section>
+            <h2>Mon niveau</h2>
+            {diag && <ScoreBars rows={diag.profile} />}
+          </section>
+
+          {tests.length > 0 && (
+            <section>
+              <h2>Tests de niveau</h2>
+              <ul className="list">
+                {tests.map((t) => (
+                  <li key={t.subject_id} className="card doc-row">
+                    <span>
+                      <strong>{t.subject}</strong>
+                      {t.last_score_pct !== null && <span className="small muted"> · dernier score {t.last_score_pct} %</span>}
+                    </span>
+                    <Link className="secondary small-btn" to={`/eleve/test/${t.subject_id}`}>
+                      {t.in_progress ? "Reprendre" : t.last_score_pct === null ? "Commencer" : "Refaire"}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          <section>
             <h2>Prochain cours</h2>
-            <div className="card placeholder">Ton calendrier, ton plan et tes scores par matière arrivent avec les prochains lots.</div>
+            <div className="card placeholder">Ton calendrier et ton plan de progression arrivent avec les prochains lots.</div>
           </section>
         </>
       )}

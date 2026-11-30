@@ -5,3 +5,4 @@ PyJWT>=2.9
 celery[redis]>=5.4
 dj-database-url>=2.2
 gunicorn>=23
+segno>=1.6

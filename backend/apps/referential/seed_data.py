@@ -71,6 +71,17 @@ SUBJECTS = [
     ("lcn", "Langues et cultures nationales", "national_languages", ["FR", "EN"], ALL),
 ]
 
+# (code, nom, sous-système, code de la classe d'examen)
+EXAMS = [
+    ("cep", "CEP", "FR", "CM2"),
+    ("bepc", "BEPC", "FR", "3E"),
+    ("probatoire", "Probatoire", "FR", "1ERE"),
+    ("bac", "Baccalauréat", "FR", "TLE"),
+    ("fslc", "First School Leaving Certificate", "EN", "CL6"),
+    ("gce-o", "GCE Ordinary Level", "EN", "F5"),
+    ("gce-a", "GCE Advanced Level", "EN", "US"),
+]
+
 # Quartiers : liste de départ, à compléter par l'admin.
 NEIGHBORHOODS = {
     "Douala": [

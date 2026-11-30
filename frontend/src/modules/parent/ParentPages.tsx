@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 
 import { ErrorNote, Field, PinReveal, Shell } from "../../components/ui";
 import { api, ApiError, LearnerOut, LevelOpt, Option, ParentOut, SeriesOpt } from "../../lib/api";
@@ -63,6 +64,9 @@ export function ParentDashboard() {
               <p className="small muted">
                 {lr.tutors.length ? `Tuteur(s) : ${lr.tutors.join(", ")}` : "Tuteur en cours d'affectation"}
               </p>
+              <Link className="secondary small-btn inline" to={`/parent/enfant/${lr.id}/diagnostic`}>
+                Diagnostic et niveau
+              </Link>
             </li>
           ))}
         </ul>

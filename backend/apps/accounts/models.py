@@ -67,3 +67,19 @@ class PhoneOTP(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+
+
+class AdminTOTPDevice(models.Model):
+    """Application d'authentification liée à un compte du back-office (double authentification)."""
+
+    user = models.OneToOneField("accounts.User", on_delete=models.CASCADE, related_name="totp_device")
+    secret = models.CharField(max_length=64)
+    confirmed_at = models.DateTimeField(auto_now_add=True)
+    last_used_step = models.BigIntegerField(default=-1)
+
+    class Meta:
+        verbose_name = "double authentification"
+        verbose_name_plural = "double authentification"
+
+    def __str__(self) -> str:
+        return f"TOTP · {self.user}"

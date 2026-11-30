@@ -1,0 +1,14 @@
+{% extends "admin/index.html" %}
+{% load teachers_admin %}
+{% block content %}
+{% admin_dashboard as cards %}
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-bottom:24px">
+  {% for c in cards %}
+  <a href="{{ c.url }}" style="display:block;padding:14px 16px;border-radius:10px;text-decoration:none;border:1px solid {% if c.urgent %}#1746a2{% else %}var(--hairline-color){% endif %};background:{% if c.urgent %}#e8eefb{% else %}var(--body-bg){% endif %}">
+    <div style="font-size:28px;font-weight:700;color:{% if c.urgent %}#1746a2{% else %}var(--body-fg){% endif %}">{{ c.count }}</div>
+    <div style="color:var(--body-quiet-color)">{{ c.label }}</div>
+  </a>
+  {% endfor %}
+</div>
+{{ block.super }}
+{% endblock %}

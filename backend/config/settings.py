@@ -37,6 +37,9 @@ INSTALLED_APPS = [
     "apps.profiles",     # M02 Profils & foyers
     "apps.referential",  # M03 Référentiel pédagogique
     "apps.audit",        # M05 Audit & conformité
+    "apps.recruitment",  # M10 Recrutement & vérification des tuteurs
+    "apps.catalog",      # M11 Catalogue & offres
+    "apps.diagnostics",  # M12 Diagnostic & positionnement
     "apps.matching",     # M13 (squelette : affectations tuteur ↔ élève)
 ]
 
@@ -50,6 +53,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "apps.core.middleware.CorrelationIdMiddleware",
+    "apps.accounts.mfa.AdminMFAMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -106,6 +110,14 @@ JWT_ACCESS_TTL = timedelta(hours=int(env("JWT_ACCESS_TTL_HOURS", "12")))
 # Sécurité des PIN à 4 chiffres : verrouillage après N échecs
 PIN_MAX_ATTEMPTS = int(env("PIN_MAX_ATTEMPTS", "5"))
 PIN_LOCK_MINUTES = int(env("PIN_LOCK_MINUTES", "15"))
+
+# Recrutement des tuteurs
+TUTOR_PROBATION_DAYS = int(env("TUTOR_PROBATION_DAYS", "30"))
+UPLOAD_MAX_BYTES = int(env("UPLOAD_MAX_MB", "10")) * 1024 * 1024
+PRIVATE_MEDIA_ROOT = Path(env("PRIVATE_MEDIA_ROOT", str(BASE_DIR / "private_media")))
+
+# Double authentification (TOTP) obligatoire pour le back-office
+ADMIN_MFA_REQUIRED = env_bool("ADMIN_MFA_REQUIRED", True)
 
 # OTP SMS (vérification du téléphone parent)
 OTP_TTL_MINUTES = int(env("OTP_TTL_MINUTES", "10"))

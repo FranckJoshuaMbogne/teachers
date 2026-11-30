@@ -150,8 +150,10 @@ def tutor_login(request, data: PinLoginIn):
     except AuthError:
         raise AuthError("Identifiant ou PIN incorrect.") from None
     user = User.objects.filter(phone=phone, role=User.Role.TUTOR).first()
-    if user is None:
+    if user is None or not user.pin_hash:
         raise AuthError("Identifiant ou PIN incorrect.")
+    if not user.phone_verified:
+        raise AuthError("Numéro non vérifié. Terminez votre candidature avec le code reçu par SMS.")
     services.check_pin(user, data.pin.strip(), request)
     if reason := services.access_block_reason(user):
         raise HttpError(403, reason)

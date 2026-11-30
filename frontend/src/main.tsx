@@ -5,7 +5,10 @@ import { registerSW } from "virtual:pwa-register";
 
 import { loadSession, Role } from "./lib/session";
 import { HomePage, ParentLoginPage, ParentRegisterPage, PinLoginPage } from "./modules/auth/AuthPages";
+import { CatalogPage } from "./modules/catalog/CatalogPage";
+import { ParentDiagnosticPage, TakeTestPage } from "./modules/diagnostics/DiagnosticPages";
 import { LearnerHome } from "./modules/learner/LearnerPages";
+import { ApplyPage } from "./modules/recruitment/RecruitmentPages";
 import { ParentDashboard } from "./modules/parent/ParentPages";
 import { TutorHome } from "./modules/tutor/TutorPages";
 import "./styles.css";
@@ -26,6 +29,10 @@ createRoot(document.getElementById("root")!).render(
         <Route path="/parent/inscription" element={<ParentRegisterPage />} />
         <Route path="/eleve/connexion" element={<PinLoginPage who="learner" />} />
         <Route path="/tuteur/connexion" element={<PinLoginPage who="tutor" />} />
+        <Route path="/offres" element={<CatalogPage />} />
+        <Route path="/devenir-tuteur" element={<ApplyPage />} />
+        <Route path="/parent/enfant/:learnerId/diagnostic" element={<RequireRole role="parent"><ParentDiagnosticPage /></RequireRole>} />
+        <Route path="/eleve/test/:subjectId" element={<RequireRole role="learner"><TakeTestPage /></RequireRole>} />
         <Route path="/parent" element={<RequireRole role="parent"><ParentDashboard /></RequireRole>} />
         <Route path="/eleve" element={<RequireRole role="learner"><LearnerHome /></RequireRole>} />
         <Route path="/tuteur" element={<RequireRole role="tutor"><TutorHome /></RequireRole>} />

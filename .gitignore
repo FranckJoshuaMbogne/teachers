@@ -10,3 +10,4 @@ frontend/dist/
 frontend/dev-dist/
 .pytest_cache/
 *.tsbuildinfo
+backend/private_media/

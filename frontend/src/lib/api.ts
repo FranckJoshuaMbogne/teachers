@@ -35,6 +35,24 @@ export async function api<T>(path: string, method: Method = "GET", body?: unknow
   return data as T;
 }
 
+/** Envoi de fichier (multipart). */
+export async function upload<T>(path: string, form: FormData): Promise<T> {
+  const session = loadSession();
+  const headers: Record<string, string> = {};
+  if (session) headers.Authorization = `Bearer ${session.token}`;
+  let res: Response;
+  try {
+    res = await fetch(`/api/v1${path}`, { method: "POST", headers, body: form });
+  } catch {
+    throw new ApiError(0, "Pas de connexion. Vérifiez le réseau et réessayez.");
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(res.status, typeof data.detail === "string" ? data.detail : "Envoi impossible.");
+  return data as T;
+}
+
+export const formatXaf = (n: number) => `${n.toLocaleString("fr-FR")} FCFA`;
+
 // --- Types partagés --------------------------------------------------------
 
 export interface TokenOut {
@@ -84,4 +102,28 @@ export interface ParentOut {
   address_details: string;
   preferred_payment_methods: string[];
   validation_status: string;
+}
+
+export interface ProfileRow {
+  subject_id: number;
+  subject: string;
+  score_pct: number | null;
+  source: "test" | "form" | null;
+  confidence: "low" | "medium" | "high" | null;
+  strengths: string[];
+  to_reinforce: string[];
+  recommendation: string;
+  updated_at: string | null;
+}
+
+export interface LearnerDiagnostic {
+  learner_id: number;
+  first_name: string;
+  latest_form: { created_at: string; objectives: string[]; sessions_per_week: number; days: string[]; slots: string[]; exam: string | null } | null;
+  profile: ProfileRow[];
+}
+
+export interface Choice {
+  code: string;
+  label: string;
 }

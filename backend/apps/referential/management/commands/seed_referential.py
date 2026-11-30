@@ -2,7 +2,7 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 
 from apps.referential import seed_data as data
-from apps.referential.models import City, Level, Neighborhood, Series, Subject, Subsystem
+from apps.referential.models import City, Exam, Level, Neighborhood, Series, Subject, Subsystem
 
 
 class Command(BaseCommand):
@@ -35,6 +35,12 @@ class Command(BaseCommand):
                 code=code, defaults={"name": fr, "name_en": en, "family": family, "cycles": cycles}
             )
             subject.subsystems.set([subsystems[c] for c in ss_codes])
+
+        for code, name, ss_code, level_code in data.EXAMS:
+            Exam.objects.update_or_create(code=code, defaults={
+                "name": name, "subsystem": subsystems[ss_code],
+                "level": Level.objects.get(subsystem=subsystems[ss_code], code=level_code),
+            })
 
         for city_name, hoods in data.NEIGHBORHOODS.items():
             city, _ = City.objects.get_or_create(name=city_name)

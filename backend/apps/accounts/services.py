@@ -148,6 +148,29 @@ def reactivate_parent(*, actor: User, parent: User, request=None) -> None:
     events.publish(events.PARENT_REACTIVATED, {"parent_user_id": parent.pk})
 
 
+@transaction.atomic
+def suspend_tutor(*, actor: User, tutor: User, reason: str, request=None) -> None:
+    if tutor.role != User.Role.TUTOR:
+        raise AuthError("Ce compte n'est pas un tuteur.")
+    if not reason.strip():
+        raise AuthError("Le motif de suspension est obligatoire.")
+    tutor.status = User.Status.SUSPENDED
+    tutor.suspended_reason = reason.strip()
+    tutor.suspended_at = timezone.now()
+    tutor.token_version += 1
+    tutor.save(update_fields=["status", "suspended_reason", "suspended_at", "token_version"])
+    audit.log(audit.TUTOR_SUSPENDED, actor=actor, target=tutor, reason=reason, request=request)
+
+
+@transaction.atomic
+def reactivate_tutor(*, actor: User, tutor: User, request=None) -> None:
+    tutor.status = User.Status.ACTIVE
+    tutor.suspended_reason = ""
+    tutor.suspended_at = None
+    tutor.save(update_fields=["status", "suspended_reason", "suspended_at"])
+    audit.log(audit.TUTOR_REACTIVATED, actor=actor, target=tutor, request=request)
+
+
 # --- OTP SMS ---------------------------------------------------------------
 
 def request_otp(phone: str, purpose: str = PhoneOTP.Purpose.VERIFY_PHONE) -> None:

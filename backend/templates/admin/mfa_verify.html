@@ -1,0 +1,10 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<p>Entrez le code à 6 chiffres de votre application d'authentification.</p>
+<form method="post">{% csrf_token %}
+  {% if error %}<p class="errornote">{{ error }}</p>{% endif %}
+  <input type="hidden" name="next" value="{{ next }}">
+  <p><input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" autofocus placeholder="123456"></p>
+  <input type="submit" value="Valider" class="default">
+</form>
+{% endblock %}
