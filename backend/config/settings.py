@@ -205,7 +205,7 @@ ANTHROPIC_API_KEY = env("ANTHROPIC_API_KEY", "")
 # ou "openai_compat" avec AI_BASE_URL. Clé dans AI_API_KEY.
 AI_API_KEY = env("AI_API_KEY", "")
 AI_BASE_URL = env("AI_BASE_URL", "")
-_DEFAULT_MODELS = {"anthropic": "claude-sonnet-5-5", "groq": "llama-3.3-70b-versatile",
+_DEFAULT_MODELS = {"anthropic": "claude-sonnet-5-5", "groq": "openai/gpt-oss-120b",
                    "gemini": "gemini-2.5-flash", "mistral": "mistral-small-latest"}
 AI_MODEL = env("AI_MODEL") or _DEFAULT_MODELS.get(AI_PROVIDER, "")
 AI_TIMEOUT_SECONDS = int(env("AI_TIMEOUT_SECONDS", "30"))
