@@ -22,10 +22,13 @@ import { ApplyPage } from "./modules/recruitment/RecruitmentPages";
 import { ParentDashboard } from "./modules/parent/ParentPages";
 import { TutorHome } from "./modules/tutor/TutorPages";
 import "./styles.css";
+import { initInstallCapture } from "./lib/install";
+import { InstallPage } from "./modules/install/InstallSection";
 import { LearnerStudyPage, ParentProgressPage, TutorPedagogyPage } from "./modules/pedagogy/PedagogyPages";
 import { ContestDetailPage, ContestsPage, DirectionAssistantPage, MockExamPage } from "./modules/contests/ContestPages";
 import { StudentHome, StudyAssistantPage, TutorStudentMissionsPage } from "./modules/campus/CampusPages";
 
+initInstallCapture();
 registerSW({ immediate: true });
 void import("./lib/offline").then((m) => m.flushQueue());
 
@@ -48,6 +51,7 @@ createRoot(document.getElementById("root")!).render(
         <Route path="/eleve/connexion" element={<PinLoginPage who="learner" />} />
         <Route path="/tuteur/connexion" element={<PinLoginPage who="tutor" />} />
         <Route path="/offres" element={<CatalogPage />} />
+        <Route path="/installer" element={<InstallPage />} />
         <Route path="/notifications" element={<RequireAuth><NotificationsPage /></RequireAuth>} />
         <Route path="/parent/calendrier" element={<RequireRole role="parent"><ParentCalendarPage /></RequireRole>} />
         <Route path="/parent/paiements" element={<RequireRole role="parent"><PaymentsPage /></RequireRole>} />

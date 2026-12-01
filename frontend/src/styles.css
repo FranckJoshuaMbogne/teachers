@@ -319,3 +319,26 @@ html.mood-on .id-card strong, html.mood-on .code-card .code { color: var(--mood-
 .mood-hero::after { content: ""; position: absolute; right: -40px; bottom: -60px; width: 160px; height: 160px;
   border-radius: 50%; background: currentColor; opacity: 0.08; }
 .quick-links .quick { padding: 0.9rem 0.6rem 0.9rem 0.9rem; }
+
+/* Installation de l'appli (PWA) */
+.install { margin-top: 1.5rem; display: grid; gap: 0.6rem; border-left: 4px solid var(--lime); }
+.install h2 { margin: 0.2rem 0 0; font-size: 1.6rem; font-weight: 900; font-style: italic; }
+.install-cta { font-family: var(--display); font-style: italic; font-weight: 900; font-size: 1.1rem; letter-spacing: 0.01em; }
+.inline-cta { display: inline-block; margin: 0.25rem 0 0.5rem; }
+.install-steps { background: var(--paper); border-radius: 12px; padding: 0.75rem 0.9rem; margin-top: 0.5rem; }
+.install-steps ol { list-style: none; padding: 0; margin: 0.5rem 0 0; display: grid; gap: 0.45rem; }
+.install-steps li { display: flex; gap: 0.6rem; align-items: flex-start; background: #fff; border-radius: 10px;
+  padding: 0.55rem 0.7rem; border-left: 3px solid var(--lime); font-size: 0.92rem; }
+.install-steps .num { flex: none; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--forest); color: #fff;
+  display: grid; place-items: center; font-weight: 800; font-size: 0.8rem; }
+.stores { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.store { display: flex; flex-direction: column; background: var(--ink); color: #fff; border-radius: 10px; padding: 0.45rem 0.9rem; min-width: 8.5rem; }
+.store small { color: var(--lime); font-weight: 700; text-transform: uppercase; font-size: 0.65rem; letter-spacing: 0.08em; }
+.store.soon { opacity: 0.75; }
+/* Ordinateur : page d'accueil sur deux colonnes */
+@media (min-width: 960px) {
+  .content { max-width: 760px; }
+  .role-grid { grid-template-columns: repeat(2, 1fr); }
+  h1 { font-size: 2.6rem; }
+}
+.install .kicker { justify-self: start; }

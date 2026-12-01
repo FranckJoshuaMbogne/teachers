@@ -1,3 +1,4 @@
+import { InstallSection } from "../install/InstallSection";
 import { FormEvent, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
@@ -37,6 +38,7 @@ export function HomePage() {
   return (
     <Shell title="Bienvenue sur Teachers" onLogout={false}>
       <p className="lead">Cours à domicile de la SIL à la Terminale, suivis séance par séance.</p>
+      <a href="#telecharger" className="primary install-cta inline-cta">⬇ Télécharger l'appli</a>
       {expired && <p className="notice">Votre session a expiré ou votre accès a changé. Reconnectez-vous.</p>}
       <div className="role-grid">
         <Link className="role-card" to="/parent/connexion">
@@ -60,6 +62,7 @@ export function HomePage() {
         <Link to="/offres">Voir nos offres</Link>
         <Link to="/devenir-tuteur">Devenir tuteur</Link>
       </div>
+      <InstallSection />
     </Shell>
   );
 }
