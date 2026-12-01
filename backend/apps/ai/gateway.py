@@ -111,6 +111,24 @@ OPENAI_COMPAT_URLS = {
 }
 
 
+REASONING_MODELS = ("gpt-oss", "qwen3", "deepseek-r1", "qwq", "o1", "o3", "o4")
+
+
+def _payload(system: str, messages: list[dict], max_tokens: int) -> dict:
+    model = settings.AI_MODEL
+    payload = {"model": model, "max_tokens": max_tokens, "temperature": 0.4,
+               "messages": [{"role": "system", "content": re.sub(r"<fallback>.*?</fallback>", "", system, flags=re.S)},
+                            *messages]}
+    if any(tag in model.lower() for tag in REASONING_MODELS):
+        # Modèles « qui réfléchissent » : la réflexion consomme des tokens avant la réponse.
+        # On la limite, on la cache, et on laisse de la marge pour que la réponse ne soit pas vide.
+        payload["max_tokens"] = max_tokens + 1024
+        if settings.AI_PROVIDER == "groq":
+            payload["reasoning_effort"] = "low"
+            payload["include_reasoning"] = False
+    return payload
+
+
 def _openai_compat(system: str, messages: list[dict], max_tokens: int) -> AIResult:
     """Groq, Gemini, Mistral… : même format d'API (chat completions), offres gratuites pour démarrer."""
     import requests
@@ -122,9 +140,7 @@ def _openai_compat(system: str, messages: list[dict], max_tokens: int) -> AIResu
     resp = requests.post(
         f"{base}/chat/completions",
         headers={"Authorization": f"Bearer {settings.AI_API_KEY}", "Content-Type": "application/json"},
-        json={"model": settings.AI_MODEL, "max_tokens": max_tokens, "temperature": 0.4,
-              "messages": [{"role": "system", "content": re.sub(r"<fallback>.*?</fallback>", "", system, flags=re.S)},
-                           *messages]},
+        json=_payload(system, messages, max_tokens),
         timeout=settings.AI_TIMEOUT_SECONDS,
     )
     if resp.status_code == 429:
@@ -133,6 +149,8 @@ def _openai_compat(system: str, messages: list[dict], max_tokens: int) -> AIResu
         raise RuntimeError(f"HTTP {resp.status_code} : {resp.text[:150]}")
     data = resp.json()
     text = (data["choices"][0]["message"].get("content") or "").strip()
+    if not text:
+        raise RuntimeError(f"Réponse vide du modèle {settings.AI_MODEL} (fin : {data['choices'][0].get('finish_reason')})")
     usage = data.get("usage") or {}
     return AIResult(text=text, provider=provider, input_tokens=usage.get("prompt_tokens", 0),
                     output_tokens=usage.get("completion_tokens", 0))

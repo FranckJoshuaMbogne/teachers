@@ -32,3 +32,14 @@ def test_groq_call_shape_and_errors(settings):
     settings.AI_API_KEY = ""
     with pytest.raises(gateway.AIUnavailable, match="Clé"):
         gateway.complete(user=None, feature_code="direction", system="x", messages=[{"role": "user", "content": "y"}])
+
+
+@pytest.mark.django_db
+def test_reasoning_model_gets_budget_and_empty_answer_is_an_error(settings):
+    settings.AI_PROVIDER, settings.AI_API_KEY, settings.AI_MODEL = "groq", "gsk_test", "openai/gpt-oss-120b"
+    empty = Resp(200, {"choices": [{"message": {"content": ""}, "finish_reason": "length"}], "usage": {}})
+    with mock.patch("requests.post", return_value=empty) as post, pytest.raises(gateway.AIUnavailable):
+        gateway.complete(user=None, feature_code="direction", system="x", messages=[{"role": "user", "content": "y"}],
+                         max_tokens=40)
+    body = post.call_args.kwargs["json"]
+    assert body["max_tokens"] == 1064 and body["reasoning_effort"] == "low" and body["include_reasoning"] is False
