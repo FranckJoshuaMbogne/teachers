@@ -57,7 +57,7 @@ export const formatXaf = (n: number) => `${n.toLocaleString("fr-FR")} FCFA`;
 
 export interface TokenOut {
   token: string;
-  role: "parent" | "learner" | "tutor";
+  role: "parent" | "learner" | "tutor" | "student";
   display_name: string;
 }
 

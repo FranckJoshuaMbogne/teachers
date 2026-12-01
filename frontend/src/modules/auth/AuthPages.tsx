@@ -5,7 +5,7 @@ import { ErrorNote, Field, Shell } from "../../components/ui";
 import { api, ApiError, TokenOut } from "../../lib/api";
 import { saveSession } from "../../lib/session";
 
-const HOME_BY_ROLE = { parent: "/parent", learner: "/eleve", tutor: "/tuteur" } as const;
+export const HOME_BY_ROLE = { parent: "/parent", learner: "/eleve", tutor: "/tuteur", student: "/etudiant" } as const;
 
 function useLogin() {
   const navigate = useNavigate();

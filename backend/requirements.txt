@@ -8,3 +8,4 @@ gunicorn>=23
 segno>=1.6
 pywebpush>=2.0
 fpdf2>=2.8
+anthropic>=0.40

@@ -73,6 +73,16 @@ Le montant mensuel d'une famille se saisit sur chaque affectation (fiche élève
 | M20 Avis (`reviews`) | Un avis par tuteur et par mois, seulement après une séance confirmée. Note seule publiée tout de suite, commentaire relu par l'admin. À partir de 3 avis, la note moyenne entre dans le score de matching |
 | M16 Progression (`progress`) | Courbe par matière (tests et évaluations), chiffres du mois (séances, heures, participation). Le 1er de chaque mois, bilan du mois écoulé envoyé au parent (séances, heures, participation, notes, dernière recommandation) |
 
+## Lot 6 — Concours et IA (livré)
+
+| Module | Contenu |
+| --- | --- |
+| M30 Concours (`contests`) | Fiche concours (organisateur, niveau d'accès, matières, dates d'inscription, d'épreuve et de résultats, frais, places, source officielle). Saisi et publié par l'admin ; à la publication, les élèves de Terminale / Upper Sixth et leurs parents sont prévenus (les étudiants pour les concours après Licence). Bouton « Suivre » : rappels à l'ouverture des inscriptions, J-7 et J-1 avant la clôture, J-30, J-7 et J-1 avant l'épreuve, jour des résultats ; jamais en double. Changement de dates = alerte aux abonnés. `python manage.py seed_contests` crée 10 grands concours **non publiés et sans dates** : à compléter depuis les communiqués officiels |
+| M31 Tests blancs (`contests`) | Sujet tiré au hasard dans la banque de questions validées, chronomètre côté serveur (1 min de tolérance), réponses enregistrées au fil de l'eau, reprise possible, copie ramassée à la fin du temps. Score, réussite par chapitre et corrigé détaillé après remise |
+| M40 Passerelle IA (`ai`) | Point de passage unique vers l'IA : interrupteur et quota par fonction dans l'admin, noms, téléphones et e-mails remplacés par des jetons avant envoi, journal (tokens, durée, erreurs). Fournisseur `fake` (sans réseau) ou `anthropic`. En cas de panne, chaque fonction a un repli |
+| M42 Plan de préparation (`contests`) | Plan semaine par semaine jusqu'à l'épreuve selon les heures disponibles et le niveau mesuré par matière (matière faible = plus de temps, deux dernières semaines de tests blancs). Proposé par l'IA (réponse vérifiée), sinon plan standard calculé. Objectifs de la semaine envoyés chaque lundi |
+| M44 Assistant Direction (`assistant`) | Le tuteur écrit (ou dicte) sa question. Réponse tirée de la base de connaissances gérée par l'admin et de son contexte (élèves, solde, familles en retard — jamais de numéro). Escalade automatique vers la messagerie de la direction si la réponse n'est pas dans le guide, si c'est une décision (argent, exception) ou s'il demande un humain. `python manage.py seed_knowledge` crée 12 articles de départ |
+
 ## Back-office admin
 
 `/admin/` (Django Admin) :
@@ -153,7 +163,10 @@ Documentation interactive : `/api/v1/docs`.
 | GET, POST | `/api/v1/documents/tutor` · `/documents/learner` · `/documents/parent/{id}` · `/documents/{id}/file` | tuteur · élève · parent |
 | GET, POST | `/api/v1/reviews` · `/reviews/parent` · `/reviews/tutor` | parent · tuteur |
 | GET | `/api/v1/progress/learners/{id}` · `/progress/me` | parent, tuteur affecté · élève |
+| GET, POST | `/api/v1/contests` · `/{id}` · `/{id}/follow` · `/{id}/unfollow` · `/{id}/plan` | tous (plan : parent, élève, étudiant) |
+| POST, PUT | `/api/v1/contests/mocks/{id}/start` · `/attempts/{id}/answers` · `/attempts/{id}/submit` | élève, étudiant |
+| GET, POST | `/api/v1/assistant/direction` | tuteur |
 
 ## Prochains lots
 
-Lot 6 : concours (M30–M31) et IA (M40, M42, M44). Détail dans le doc d'architecture du projet.
+Détail dans le doc d'architecture du projet.

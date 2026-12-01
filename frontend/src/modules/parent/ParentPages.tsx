@@ -34,6 +34,7 @@ export function ParentDashboard() {
       <div className="quick-links">
         <Link to="/parent/calendrier" className="card quick">Calendrier</Link>
         <Link to="/parent/paiements" className="card quick">Paiements</Link>
+        <Link to="/concours" className="card quick">Concours</Link>
       </div>
       <section>
         <div className="section-head">

@@ -18,6 +18,7 @@ import { ParentDashboard } from "./modules/parent/ParentPages";
 import { TutorHome } from "./modules/tutor/TutorPages";
 import "./styles.css";
 import { LearnerStudyPage, ParentProgressPage, TutorPedagogyPage } from "./modules/pedagogy/PedagogyPages";
+import { ContestDetailPage, ContestsPage, DirectionAssistantPage, MockExamPage } from "./modules/contests/ContestPages";
 
 registerSW({ immediate: true });
 void import("./lib/offline").then((m) => m.flushQueue());
@@ -58,6 +59,10 @@ createRoot(document.getElementById("root")!).render(
         <Route path="/parent/enfant/:learnerId/progression" element={<RequireRole role="parent"><ParentProgressPage /></RequireRole>} />
         <Route path="/eleve/documents" element={<RequireRole role="learner"><LearnerStudyPage /></RequireRole>} />
         <Route path="/tuteur/suivi" element={<RequireRole role="tutor"><TutorPedagogyPage /></RequireRole>} />
+        <Route path="/concours" element={<RequireAuth><ContestsPage /></RequireAuth>} />
+        <Route path="/concours/:contestId" element={<RequireAuth><ContestDetailPage /></RequireAuth>} />
+        <Route path="/test-blanc/:mockId" element={<RequireAuth><MockExamPage /></RequireAuth>} />
+        <Route path="/tuteur/direction" element={<RequireRole role="tutor"><DirectionAssistantPage /></RequireRole>} />
         <Route path="/parent" element={<RequireRole role="parent"><ParentDashboard /></RequireRole>} />
         <Route path="/eleve" element={<RequireRole role="learner"><LearnerHome /></RequireRole>} />
         <Route path="/tuteur" element={<RequireRole role="tutor"><TutorHome /></RequireRole>} />

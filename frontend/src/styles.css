@@ -206,3 +206,24 @@ h3.sub { margin: 1.25rem 0 0.6rem; font-size: 1rem; }
 .chip.on { background: var(--primary, #2563eb); color: #fff; }
 .tabs { margin: 0.75rem 0; }
 .check { display: flex; gap: 0.5rem; align-items: center; margin: 0.5rem 0; }
+
+/* Lot 6 : concours, tests blancs, assistant */
+.contest { display: flex; flex-direction: column; gap: 0.25rem; text-decoration: none; color: inherit; }
+.weeks { padding-left: 1.1rem; }
+.weeks li { margin: 0.35rem 0; }
+.weeks li.current > button { font-weight: 700; }
+.timer { position: sticky; top: 0; z-index: 2; text-align: center; font-size: 1.6rem; font-weight: 700;
+  background: #eef2ff; border-radius: 12px; padding: 0.4rem; margin-bottom: 0.5rem; }
+.timer.urgent { background: #fee2e2; color: #b91c1c; }
+.quiz { padding-left: 0; list-style: none; }
+.choice { display: block; width: 100%; text-align: left; margin: 0.3rem 0; padding: 0.6rem 0.75rem;
+  border: 1px solid #d1d5db; border-radius: 10px; background: #fff; }
+.choice.picked { border-color: #2563eb; background: #eff6ff; }
+.choice.right { border-color: #16a34a; background: #dcfce7; }
+.choice.wrong { border-color: #dc2626; background: #fee2e2; }
+.bubble.escalated { border-left: 3px solid #f59e0b; }
+.block { display: block; }
+.mic { border: 1px solid #d1d5db; background: #fff; border-radius: 999px; width: 2.6rem; height: 2.6rem; flex: none; }
+.mic.on { background: #fee2e2; border-color: #dc2626; }
+.composer.with-mic { grid-template-columns: auto 1fr auto; }
+.composer.with-mic:not(:has(.mic)) { grid-template-columns: 1fr auto; }

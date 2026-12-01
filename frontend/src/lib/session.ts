@@ -1,4 +1,4 @@
-export type Role = "parent" | "learner" | "tutor";
+export type Role = "parent" | "learner" | "tutor" | "student";
 
 export interface Session {
   token: string;

@@ -4,6 +4,10 @@ from ninja import NinjaAPI
 from apps.accounts.api import router as auth_router
 from apps.accounts.services import AuthError
 from apps.assessments.api import router as assessments_router
+from apps.assistant.api import router as assistant_router
+from apps.assistant.services import AssistantError
+from apps.contests.api import router as contests_router
+from apps.contests.services import ContestError
 from apps.assessments.services import AssessmentError
 from apps.billing.api import router as billing_router
 from apps.billing.services import BillingError
@@ -52,6 +56,8 @@ api.add_router("/documents", documents_router)
 api.add_router("/assessments", assessments_router)
 api.add_router("/reviews", reviews_router)
 api.add_router("/progress", progress_router)
+api.add_router("/contests", contests_router)
+api.add_router("/assistant", assistant_router)
 
 
 
@@ -72,3 +78,5 @@ api.add_exception_handler(ChatError, _business_error)
 api.add_exception_handler(DocumentError, _business_error)
 api.add_exception_handler(AssessmentError, _business_error)
 api.add_exception_handler(ReviewError, _business_error)
+api.add_exception_handler(ContestError, _business_error)
+api.add_exception_handler(AssistantError, _business_error)

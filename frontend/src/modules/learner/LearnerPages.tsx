@@ -50,6 +50,7 @@ export function LearnerHome() {
           </div>
 
           <Link to="/eleve/documents" className="card quick">Mes documents, notes et progression →</Link>
+          <Link to="/concours" className="card quick">Concours et tests blancs →</Link>
 
           <section>
             <h2>Mes matières et mes tuteurs</h2>

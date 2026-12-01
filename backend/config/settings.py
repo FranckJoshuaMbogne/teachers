@@ -52,6 +52,9 @@ INSTALLED_APPS = [
     "apps.assessments",  # M17 Évaluations à domicile
     "apps.documents",    # M18 Documentation & épreuves
     "apps.reviews",      # M20 Avis & réputation
+    "apps.ai",           # M40 Passerelle IA
+    "apps.contests",     # M30 Concours, M31 Tests blancs, M42 Plans de préparation
+    "apps.assistant",    # M44 Assistant IA Direction
 ]
 
 MIDDLEWARE = [
@@ -162,7 +165,15 @@ CELERY_BEAT_SCHEDULE = {
     "surveillance-seances": {"task": "apps.tracking.tasks.watch_sessions", "schedule": 60 * 5},
     "facturation-quotidienne": {"task": "apps.billing.tasks.daily_billing", "schedule": 60 * 60 * 6},
     "rapports-mensuels": {"task": "apps.progress.tasks.monthly_reports", "schedule": 60 * 60 * 12},
+    "alertes-concours": {"task": "apps.contests.tasks.daily_contest_jobs", "schedule": 60 * 60 * 6},
 }
+
+# --- IA (M40) ---
+# "fake" : réponses déterministes sans réseau (dev, tests, panne). "anthropic" : API Claude.
+AI_PROVIDER = env("AI_PROVIDER", "fake")
+ANTHROPIC_API_KEY = env("ANTHROPIC_API_KEY", "")
+AI_MODEL = env("AI_MODEL", "claude-sonnet-5-5")
+AI_TIMEOUT_SECONDS = int(env("AI_TIMEOUT_SECONDS", "30"))
 DOCUMENT_MAX_MB = int(env("DOCUMENT_MAX_MB", "15"))
 # Horizon de génération des séances à partir des créneaux hebdomadaires
 SCHEDULING_HORIZON_DAYS = int(env("SCHEDULING_HORIZON_DAYS", "21"))

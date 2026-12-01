@@ -60,6 +60,7 @@ export function TutorHome() {
           <Link to="/tuteur/messages" className="card quick">Messages</Link>
           <Link to="/tuteur/groupes" className="card quick">Groupes</Link>
           <Link to="/tuteur/suivi" className="card quick">Évaluations & PDF</Link>
+          <Link to="/tuteur/direction" className="card quick">Assistant Direction</Link>
         </div>
       )}
       {me?.validation_status === "validated" && <OverdueFamilies />}
