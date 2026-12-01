@@ -104,7 +104,42 @@ def _anthropic(system: str, messages: list[dict], max_tokens: int) -> AIResult:
                     output_tokens=resp.usage.output_tokens)
 
 
-PROVIDERS = {"fake": _fake, "anthropic": _anthropic}
+OPENAI_COMPAT_URLS = {
+    "groq": "https://api.groq.com/openai/v1",
+    "gemini": "https://generativelanguage.googleapis.com/v1beta/openai",
+    "mistral": "https://api.mistral.ai/v1",
+}
+
+
+def _openai_compat(system: str, messages: list[dict], max_tokens: int) -> AIResult:
+    """Groq, Gemini, Mistral… : même format d'API (chat completions), offres gratuites pour démarrer."""
+    import requests
+
+    provider = settings.AI_PROVIDER
+    base = (settings.AI_BASE_URL or OPENAI_COMPAT_URLS.get(provider, "")).rstrip("/")
+    if not base or not settings.AI_API_KEY:
+        raise AIUnavailable("Clé API ou adresse du fournisseur absente.")
+    resp = requests.post(
+        f"{base}/chat/completions",
+        headers={"Authorization": f"Bearer {settings.AI_API_KEY}", "Content-Type": "application/json"},
+        json={"model": settings.AI_MODEL, "max_tokens": max_tokens, "temperature": 0.4,
+              "messages": [{"role": "system", "content": re.sub(r"<fallback>.*?</fallback>", "", system, flags=re.S)},
+                           *messages]},
+        timeout=settings.AI_TIMEOUT_SECONDS,
+    )
+    if resp.status_code == 429:
+        raise AIUnavailable("Limite gratuite du fournisseur atteinte pour le moment. Réessayez plus tard.")
+    if resp.status_code >= 400:
+        raise RuntimeError(f"HTTP {resp.status_code} : {resp.text[:150]}")
+    data = resp.json()
+    text = (data["choices"][0]["message"].get("content") or "").strip()
+    usage = data.get("usage") or {}
+    return AIResult(text=text, provider=provider, input_tokens=usage.get("prompt_tokens", 0),
+                    output_tokens=usage.get("completion_tokens", 0))
+
+
+PROVIDERS = {"fake": _fake, "anthropic": _anthropic, "groq": _openai_compat, "gemini": _openai_compat,
+             "mistral": _openai_compat, "openai_compat": _openai_compat}
 
 
 def complete(*, user, feature_code: str, system: str, messages: list[dict], names: list[str] | None = None,

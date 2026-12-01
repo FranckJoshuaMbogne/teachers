@@ -201,7 +201,13 @@ CELERY_BEAT_SCHEDULE = {
 # "fake" : réponses déterministes sans réseau (dev, tests, panne). "anthropic" : API Claude.
 AI_PROVIDER = env("AI_PROVIDER", "fake")
 ANTHROPIC_API_KEY = env("ANTHROPIC_API_KEY", "")
-AI_MODEL = env("AI_MODEL", "claude-sonnet-5-5")
+# Fournisseurs gratuits compatibles OpenAI : "groq" (recommandé pour démarrer), "gemini", "mistral",
+# ou "openai_compat" avec AI_BASE_URL. Clé dans AI_API_KEY.
+AI_API_KEY = env("AI_API_KEY", "")
+AI_BASE_URL = env("AI_BASE_URL", "")
+_DEFAULT_MODELS = {"anthropic": "claude-sonnet-5-5", "groq": "llama-3.3-70b-versatile",
+                   "gemini": "gemini-2.5-flash", "mistral": "mistral-small-latest"}
+AI_MODEL = env("AI_MODEL") or _DEFAULT_MODELS.get(AI_PROVIDER, "")
 AI_TIMEOUT_SECONDS = int(env("AI_TIMEOUT_SECONDS", "30"))
 DOCUMENT_MAX_MB = int(env("DOCUMENT_MAX_MB", "15"))
 # Horizon de génération des séances à partir des créneaux hebdomadaires

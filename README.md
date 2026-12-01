@@ -109,7 +109,8 @@ Le fichier `.env` à la racine du projet est lu automatiquement (jamais commité
 ```bash
 cp .env.example .env
 cd backend && python manage.py generate_vapid_keys   # une seule fois, coller les 2 lignes dans .env
-# dans .env : AI_PROVIDER=anthropic et ANTHROPIC_API_KEY=sk-ant-…
+# dans .env : AI_PROVIDER=groq et AI_API_KEY=gsk_… (gratuit, console.groq.com/keys)
+#   ou plus tard AI_PROVIDER=anthropic et ANTHROPIC_API_KEY=sk-ant-…
 python manage.py check_ai                            # test de la connexion IA
 ```
 
