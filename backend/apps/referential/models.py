@@ -80,6 +80,9 @@ class Subject(models.Model):
     subsystems = models.ManyToManyField(Subsystem, related_name="subjects")
     cycles = models.JSONField(default=list, help_text="Cycles concernés (primary, lower_secondary, upper_secondary).")
     active = models.BooleanField(default=True)
+    color = models.CharField("couleur de l'ambiance élève", max_length=7, default="#1F5E3B",
+                             help_text="Couleur hexadécimale, ex. #1FA34A. Elle habille l'espace élève pendant le cours.")
+    color_ink = models.CharField("couleur du texte sur cette couleur", max_length=7, default="#FFFFFF")
 
     class Meta:
         ordering = ["family", "name"]

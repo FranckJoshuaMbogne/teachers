@@ -1,12 +1,15 @@
 import { ReactNode, useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { api } from "../lib/api";
-import { saveSession } from "../lib/session";
+import { loadSession, saveSession } from "../lib/session";
+import { applyMood, useLearnerMood } from "../lib/theme";
 import { Bell } from "../modules/notifications/NotificationPages";
 
 export function Shell({ title, children, onLogout = true }: { title: string; children: ReactNode; onLogout?: boolean }) {
   const navigate = useNavigate();
+  const mood = useLearnerMood(onLogout && loadSession()?.role === "learner");
+  const { pathname } = useLocation();
   return (
     <div className="shell">
       <header className="topbar">
@@ -19,6 +22,7 @@ export function Shell({ title, children, onLogout = true }: { title: string; chi
             <button
               className="link"
               onClick={() => {
+                applyMood(null);
                 saveSession(null);
                 navigate("/");
               }}
@@ -28,8 +32,28 @@ export function Shell({ title, children, onLogout = true }: { title: string; chi
           </div>
         )}
       </header>
+      {mood && mood.state !== "none" && mood.subject && (
+        <div className={`mood ${mood.state}`} role="status">
+          <span className="dot" aria-hidden="true" />
+          {mood.state === "live" ? `${mood.subject} · en cours` : `${mood.subject} aujourd'hui`}
+          {mood.state === "today" && mood.starts_at && (
+            <span className="when">{new Date(mood.starts_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</span>
+          )}
+        </div>
+      )}
       <main className="content">
         <h1>{title}</h1>
+        {pathname === "/eleve" && mood && mood.state !== "none" && mood.subject && (
+          <div className={`mood-hero ${mood.state}`}>
+            <span className="kicker">{mood.state === "live" ? "En cours" : "Aujourd'hui"}</span>
+            <strong style={{ fontSize: mood.subject.length > 16 ? "1.45rem" : mood.subject.length > 10 ? "1.8rem" : undefined }}>{mood.subject}</strong>
+            <span>
+              {mood.state === "live"
+                ? "Concentre-toi, ton tuteur est là."
+                : `Cours à ${new Date(mood.starts_at!).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} — prépare tes affaires.`}
+            </span>
+          </div>
+        )}
         {children}
       </main>
     </div>

@@ -93,6 +93,11 @@ Le montant mensuel d'une famille se saisit sur chaque affectation (fiche élève
 | M43 Copilote du tuteur (`tutoring_ai`) | Fin de séance : notes rapides (tapées ou dictées) → brouillon du compte rendu à relire avant envoi. Générateur d'exercices par notion et difficulté ; si l'IA est coupée, exercices tirés de la banque de questions validées |
 | M44 Voix | Dictée vocale et lecture des réponses avec la reconnaissance et la synthèse vocales du navigateur (gratuit, rien ne passe par un service payant) dans l'assistant Direction, l'assistant d'étude et le compte rendu |
 
+## Lot 8 — Nouvelle charte et ambiances par matière (livré)
+
+- Nouvelle charte inspirée de l'affiche Makeda : encre `#0E1726`, vert forêt `#1F5E3B`, citron `#8CC63F`, fond papier ; titres Archivo Black Italic, texte Inter (embarqués, hors connexion) ; cartes « ticket », étiquettes citron, nouvelle icône. Détail : `docs/charte-graphique.md`.
+- Espace élève aux couleurs de la matière du moment (maths vert, SVT vert citron, physique bleu électrique, littérature blanc…) : barre du haut, bandeau « en cours » qui pulse, grande carte d'accueil, boutons. Couleurs modifiables dans l'admin (Référentiel › Matières). API : `GET /api/v1/learner/theme`.
+
 ## Back-office admin
 
 `/admin/` (Django Admin) :

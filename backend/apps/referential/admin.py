@@ -23,9 +23,17 @@ class SeriesAdmin(admin.ModelAdmin):
 
 @admin.register(Subject)
 class SubjectAdmin(admin.ModelAdmin):
-    list_display = ("name", "family", "active")
+    list_display = ("name", "family", "swatch", "color", "color_ink", "active")
     list_filter = ("family", "subsystems", "active")
-    list_editable = ("active",)
+    list_editable = ("active", "color", "color_ink")
+
+    @admin.display(description="ambiance")
+    def swatch(self, obj):
+        from django.utils.html import format_html
+
+        return format_html('<span style="display:inline-block;padding:2px 10px;border-radius:999px;'
+                           'background:{};color:{};border:1px solid #ccc;font-weight:700">{}</span>',
+                           obj.color, obj.color_ink, obj.name[:14])
     search_fields = ("name", "code")
 
 

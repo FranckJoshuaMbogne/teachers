@@ -10,15 +10,15 @@ export default defineConfig({
       strategies: "injectManifest",
       srcDir: "src",
       filename: "sw.ts",
-      injectManifest: { globPatterns: ["**/*.{js,css,html,png,svg,webmanifest}"] },
+      injectManifest: { globPatterns: ["**/*.{js,css,html,png,svg,webmanifest}", "**/*latin-{400,600,700,800-italic,900-italic}-*.woff2", "**/*latin-{400,600,700}-normal.woff2", "**/*latin-{800,900}-italic.woff2"] },
       includeAssets: ["icon.svg"],
       manifest: {
         name: "Teachers — Cours à domicile",
         short_name: "Teachers",
         description: "Suivi des cours à domicile au Cameroun",
         lang: "fr",
-        theme_color: "#1746a2",
-        background_color: "#f6f8fc",
+        theme_color: "#0E1726",
+        background_color: "#EEF1EE",
         display: "standalone",
         start_url: "/",
         icons: [

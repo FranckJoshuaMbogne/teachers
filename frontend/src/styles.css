@@ -1,15 +1,28 @@
 :root {
-  --blue: #1746a2;
-  --blue-soft: #e8eefb;
-  --green: #16a34a;
-  --ink: #14213d;
-  --muted: #5b6478;
-  --line: #dfe4ee;
-  --bg: #f6f8fc;
+  /* Charte Teachers (lot 8) : encre, vert forêt, citron. Voir docs/charte-graphique.md */
+  --ink: #0E1726;
+  --forest: #1F5E3B;
+  --lime: #8CC63F;
+  --paper: #EEF1EE;
   --card: #ffffff;
-  --red: #c0392b;
-  --amber-soft: #fff6e0;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --line: #DCE2DD;
+  --muted: #5A6472;
+  --red: #D93636;
+  --amber-soft: #FFF4D6;
+  /* Couleur d'action : vert forêt par défaut, couleur de la matière dans l'espace élève */
+  --accent: var(--forest);
+  --accent-ink: #ffffff;
+  --accent-soft: #E3F0E5;
+  --link: var(--forest);
+  --topbar: var(--ink);
+  --topbar-ink: #ffffff;
+  /* Alias historiques (lots 1 à 7) */
+  --blue: var(--link);
+  --blue-soft: var(--accent-soft);
+  --green: var(--forest);
+  --bg: var(--paper);
+  --display: "Archivo", "Inter", system-ui, sans-serif;
+  font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color: var(--ink);
   background: var(--bg);
   -webkit-text-size-adjust: 100%;
@@ -202,8 +215,8 @@ h3.sub { margin: 1.25rem 0 0.6rem; font-size: 1rem; }
 .stars { display: flex; gap: 0.25rem; margin: 0.5rem 0; }
 .star { background: none; border: none; font-size: 1.9rem; color: #d1d5db; padding: 0 2px; cursor: pointer; }
 .star.on, .stars-static { color: #f59e0b; }
-.badge { font-size: 0.75rem; background: #eef2ff; color: #3730a3; border-radius: 999px; padding: 2px 8px; }
-.chip.on { background: var(--primary, #2563eb); color: #fff; }
+.badge { font-size: 0.75rem; background: var(--accent-soft); color: var(--forest); border-radius: 999px; padding: 2px 8px; }
+.chip.on { background: var(--primary, var(--accent)); color: #fff; }
 .tabs { margin: 0.75rem 0; }
 .check { display: flex; gap: 0.5rem; align-items: center; margin: 0.5rem 0; }
 
@@ -213,12 +226,12 @@ h3.sub { margin: 1.25rem 0 0.6rem; font-size: 1rem; }
 .weeks li { margin: 0.35rem 0; }
 .weeks li.current > button { font-weight: 700; }
 .timer { position: sticky; top: 0; z-index: 2; text-align: center; font-size: 1.6rem; font-weight: 700;
-  background: #eef2ff; border-radius: 12px; padding: 0.4rem; margin-bottom: 0.5rem; }
+  background: var(--accent-soft); border-radius: 12px; padding: 0.4rem; margin-bottom: 0.5rem; }
 .timer.urgent { background: #fee2e2; color: #b91c1c; }
 .quiz { padding-left: 0; list-style: none; }
 .choice { display: block; width: 100%; text-align: left; margin: 0.3rem 0; padding: 0.6rem 0.75rem;
   border: 1px solid #d1d5db; border-radius: 10px; background: #fff; }
-.choice.picked { border-color: #2563eb; background: #eff6ff; }
+.choice.picked { border-color: var(--accent); background: var(--accent-soft); }
 .choice.right { border-color: #16a34a; background: #dcfce7; }
 .choice.wrong { border-color: #dc2626; background: #fee2e2; }
 .bubble.escalated { border-left: 3px solid #f59e0b; }
@@ -232,8 +245,77 @@ h3.sub { margin: 1.25rem 0 0.6rem; font-size: 1rem; }
 .pair { display: flex; flex-direction: column; gap: 0.35rem; }
 .exercises { white-space: pre-wrap; font-family: inherit; font-size: 0.9rem; background: #f9fafb; padding: 0.75rem; border-radius: 10px; }
 .copilot { margin-bottom: 0.75rem; }
-.copilot summary { cursor: pointer; color: var(--blue, #2563eb); font-weight: 600; margin-bottom: 0.5rem; }
+.copilot summary { cursor: pointer; color: var(--blue, var(--accent)); font-weight: 600; margin-bottom: 0.5rem; }
 .copilot textarea { min-height: 3rem; }
 .weeks button.link { display: block; text-align: left; width: 100%; padding: 0.15rem 0; }
 .weeks ul { margin: 0.25rem 0 0.5rem; padding-left: 1rem; }
 .choice:disabled { color: inherit; opacity: 1; }
+
+
+/* ===== Charte Teachers — lot 8 ===== */
+body { background: var(--paper); transition: background-color .4s; }
+h1, .display { font-family: var(--display); font-weight: 900; font-style: italic; letter-spacing: -0.02em; line-height: 1.02; }
+h1 { font-size: 2.1rem; margin: 0.75rem 0 1rem; text-transform: none; }
+h2 { font-family: var(--display); font-weight: 800; font-size: 1.15rem; letter-spacing: -0.01em; }
+.topbar { background: var(--topbar); color: var(--topbar-ink); transition: background-color .4s, color .4s;
+  box-shadow: inset 0 -1px 0 rgba(14, 23, 38, 0.08); }
+.topbar .link, .bell { color: var(--topbar-ink); }
+.brand { color: var(--topbar-ink); font-family: var(--display); font-style: italic; font-weight: 900;
+  letter-spacing: 0.02em; text-transform: uppercase; font-size: 1.15rem; }
+.brand-mark { background: var(--lime); color: var(--ink); border-radius: 6px; font-style: italic; }
+.primary { background: var(--accent); color: var(--accent-ink); border-radius: 12px; font-weight: 700; }
+.secondary { background: transparent; color: var(--link); border: 1.5px solid currentColor; border-radius: 12px; font-weight: 700; }
+.link, a { color: var(--link); }
+.chip.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.segmented button.on { background: var(--accent); color: var(--accent-ink); }
+.card { border-radius: 16px; border-color: var(--line); box-shadow: 0 1px 0 rgba(14, 23, 38, 0.03); }
+.tag, .badge { background: var(--accent-soft); color: var(--ink); }
+.tag.lime, .kicker { display: inline-block; background: var(--lime); color: var(--ink); font-family: var(--display);
+  font-weight: 900; font-style: italic; text-transform: uppercase; padding: 0.15rem 0.6rem; border-radius: 4px; }
+.quick { color: var(--ink); font-weight: 800; border-left: 4px solid var(--lime); text-align: left; padding-left: 0.9rem; }
+.role-card { border-left: 4px solid var(--lime); }
+.role-card strong { color: var(--ink); font-family: var(--display); font-style: italic; font-weight: 900; font-size: 1.2rem; }
+/* Carte « ticket » : identité de l'élève, code du jour, PIN */
+.id-card, .code-card { position: relative; background: var(--ink); color: #fff; border: none; border-radius: 16px; overflow: visible; }
+.id-card strong { color: var(--lime); font-family: var(--display); font-style: italic; font-weight: 900; font-size: 1.6rem; }
+.id-card .muted, .code-card .muted { color: #B9C2CF; }
+.id-card::before, .id-card::after, .code-card::before, .code-card::after {
+  content: ""; position: absolute; top: 50%; width: 18px; height: 18px; margin-top: -9px; border-radius: 50%; background: var(--paper); }
+.id-card::before, .code-card::before { left: -9px; }
+.id-card::after, .code-card::after { right: -9px; }
+.code-card .code { color: var(--lime); font-family: var(--display); font-style: italic; }
+.help-fab { background: var(--lime); color: var(--ink); font-family: var(--display); font-style: italic; font-weight: 900;
+  box-shadow: 0 8px 22px rgba(14, 23, 38, 0.25); }
+.amount, .big-score { font-family: var(--display); font-style: italic; font-weight: 900; }
+.big-pin, .credentials .pin { color: var(--forest); font-family: var(--display); font-style: italic; }
+.next { border-left-color: var(--lime); }
+.notif.unread { border-left-color: var(--lime); background: #fff; }
+.bubble.mine { background: var(--ink); color: #fff; }
+.bubble.admin { background: var(--accent-soft); }
+.overlay { background: rgba(14, 23, 38, 0.55); }
+input:focus, select:focus, textarea:focus { outline-color: var(--forest); }
+.weeks li.current > button { color: var(--forest); }
+.timer { background: var(--ink); color: var(--lime); font-family: var(--display); font-style: italic; }
+
+/* Ambiance « matière du jour » de l'espace élève */
+.mood { display: flex; align-items: center; gap: 0.6rem; padding: 0.55rem 1rem; background: var(--mood, var(--ink));
+  color: var(--mood-ink, #fff); font-family: var(--display); font-style: italic; font-weight: 900; text-transform: uppercase;
+  letter-spacing: 0.02em; font-size: 0.95rem; transition: background-color .4s, color .4s;
+  border-bottom: 1px solid rgba(14, 23, 38, 0.08); position: sticky; top: 52px; z-index: 4; }
+.mood .when { margin-left: auto; font-style: normal; font-weight: 600; text-transform: none; font-family: "Inter", sans-serif; font-size: 0.8rem; opacity: 0.85; }
+.mood .dot { width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
+.mood.live .dot { animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.35; transform: scale(1.5); } }
+@media (prefers-reduced-motion: reduce) { .mood.live .dot { animation: none; } * { transition: none !important; } }
+html.mood-on body { background: var(--mood-paper, var(--paper)); }
+html.mood-on .quick { border-left-color: var(--mood); }
+html.mood-on .id-card strong, html.mood-on .code-card .code { color: var(--mood-on-ink, var(--lime)); }
+
+.mood-hero { display: grid; gap: 0.35rem; padding: 1.1rem 1.1rem 1.25rem; margin-bottom: 1rem; border-radius: 18px;
+  background: var(--mood); color: var(--mood-ink); border: 1px solid rgba(14, 23, 38, 0.1); position: relative; overflow: hidden; }
+.mood-hero strong { font-family: var(--display); font-style: italic; font-weight: 900; font-size: 2.4rem; line-height: 1;
+  text-transform: uppercase; letter-spacing: -0.02em; overflow-wrap: normal; hyphens: manual; }
+.mood-hero .kicker { justify-self: start; background: var(--mood-ink); color: var(--mood); }
+.mood-hero::after { content: ""; position: absolute; right: -40px; bottom: -60px; width: 160px; height: 160px;
+  border-radius: 50%; background: currentColor; opacity: 0.08; }
+.quick-links .quick { padding: 0.9rem 0.6rem 0.9rem 0.9rem; }
