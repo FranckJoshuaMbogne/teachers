@@ -11,3 +11,7 @@ frontend/dev-dist/
 .pytest_cache/
 *.tsbuildinfo
 backend/private_media/
+
+# Environnements Python locaux
+venv/
+env/
