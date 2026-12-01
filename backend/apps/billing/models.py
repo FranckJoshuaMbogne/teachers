@@ -10,7 +10,7 @@ from datetime import date, timedelta
 from django.conf import settings
 from django.db import models
 
-from apps.recruitment.models import private_storage
+from apps.recruitment.models import get_private_storage
 
 
 class PaymentMethod(models.Model):
@@ -68,7 +68,7 @@ class Invoice(models.Model):
     base_paid = models.PositiveIntegerField(default=0)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.OPEN, db_index=True)
     paid_at = models.DateTimeField(null=True, blank=True)
-    receipt = models.FileField(storage=private_storage, upload_to="receipts/", blank=True)
+    receipt = models.FileField(storage=get_private_storage, upload_to="receipts/", blank=True)
     reminders_sent = models.JSONField(default=list, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -126,7 +126,7 @@ class PaymentProof(models.Model):
     method = models.ForeignKey(PaymentMethod, on_delete=models.PROTECT, verbose_name="moyen utilisé")
     amount_declared = models.PositiveIntegerField("montant déclaré (FCFA)")
     transaction_ref = models.CharField("ID de transaction", max_length=80, blank=True)
-    screenshot = models.FileField(storage=private_storage, upload_to="payment_proofs/")
+    screenshot = models.FileField(storage=get_private_storage, upload_to="payment_proofs/")
     sha256 = models.CharField(max_length=64, db_index=True)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.SUBMITTED, db_index=True)
     amount_received = models.PositiveIntegerField("montant reçu (vérifié)", null=True, blank=True)

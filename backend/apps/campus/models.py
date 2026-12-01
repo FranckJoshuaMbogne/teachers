@@ -2,7 +2,7 @@
 from django.conf import settings
 from django.db import models
 
-from apps.recruitment.models import private_storage
+from apps.recruitment.models import get_private_storage
 
 
 class StudentProfile(models.Model):
@@ -97,7 +97,7 @@ class ServiceProof(models.Model):
     method = models.ForeignKey("billing.PaymentMethod", on_delete=models.PROTECT)
     amount_declared = models.PositiveIntegerField()
     transaction_ref = models.CharField(max_length=60, blank=True)
-    screenshot = models.FileField(storage=private_storage, upload_to="campus_proofs/")
+    screenshot = models.FileField(storage=get_private_storage, upload_to="campus_proofs/")
     sha256 = models.CharField(max_length=64, db_index=True)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
     reason = models.CharField("motif du refus", max_length=200, blank=True)

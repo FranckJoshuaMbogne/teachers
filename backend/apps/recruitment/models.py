@@ -22,6 +22,11 @@ class PrivateStorage(LazyObject):
 private_storage = PrivateStorage()
 
 
+def get_private_storage():
+    """Référence stable pour les migrations (le chemin dépend de l'environnement et ne doit pas y être figé)."""
+    return private_storage
+
+
 def document_path(instance, filename: str) -> str:
     ext = Path(filename).suffix.lower()
     return f"tutors/{instance.tutor_id}/{uuid.uuid4().hex}{ext}"
@@ -70,7 +75,7 @@ class TutorDocument(models.Model):
 
     tutor = models.ForeignKey("profiles.TutorProfile", on_delete=models.CASCADE, related_name="documents")
     kind = models.CharField(max_length=20, choices=Kind.choices)
-    file = models.FileField(storage=private_storage, upload_to=document_path)
+    file = models.FileField(storage=get_private_storage, upload_to=document_path)
     original_name = models.CharField(max_length=200)
     uploaded_at = models.DateTimeField(auto_now_add=True)
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.PENDING)

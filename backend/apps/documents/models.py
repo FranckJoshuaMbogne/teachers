@@ -2,7 +2,7 @@
 from django.conf import settings
 from django.db import models
 
-from apps.recruitment.models import private_storage
+from apps.recruitment.models import get_private_storage
 
 
 class Document(models.Model):
@@ -24,7 +24,7 @@ class Document(models.Model):
     subject = models.ForeignKey("referential.Subject", on_delete=models.PROTECT, verbose_name="matière")
     level = models.ForeignKey("referential.Level", on_delete=models.PROTECT, verbose_name="classe")
     chapter = models.CharField("chapitre", max_length=120, blank=True)
-    file = models.FileField(storage=private_storage, upload_to="documents/")
+    file = models.FileField(storage=get_private_storage, upload_to="documents/")
     size_bytes = models.PositiveIntegerField(default=0)
     learners = models.ManyToManyField("profiles.Learner", blank=True, related_name="documents",
                                       verbose_name="élèves destinataires")
