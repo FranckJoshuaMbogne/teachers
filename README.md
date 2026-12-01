@@ -102,6 +102,19 @@ Le montant mensuel d'une famille se saisit sur chaque affectation (fiche élève
 
 Bouton « Télécharger l'appli » sur l'accueil : lance l'installation directe sur Android / Chrome / Edge, sinon affiche les étapes (Safari sur iPhone, menu Chrome…). Page `/installer` avec toutes les plateformes, à partager par WhatsApp. Badges « Google Play / App Store — bientôt ». Hébergement et publication sur les stores : `docs/deploiement-et-stores.md`.
 
+## Clés à configurer (poste de développement)
+
+Le fichier `.env` à la racine du projet est lu automatiquement (jamais commité). En production, les mêmes variables sont fournies par le serveur.
+
+```bash
+cp .env.example .env
+cd backend && python manage.py generate_vapid_keys   # une seule fois, coller les 2 lignes dans .env
+# dans .env : AI_PROVIDER=anthropic et ANTHROPIC_API_KEY=sk-ant-…
+python manage.py check_ai                            # test de la connexion IA
+```
+
+Ne régénérez pas les clés VAPID ensuite : les téléphones déjà abonnés ne recevraient plus les notifications.
+
 ## Back-office admin
 
 `/admin/` (Django Admin) :

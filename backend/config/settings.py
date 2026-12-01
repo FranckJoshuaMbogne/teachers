@@ -11,6 +11,33 @@ import dj_database_url
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
+def _load_dotenv(force: bool = False) -> None:
+    """Lit le fichier .env (racine du projet ou dossier backend) sans écraser les variables déjà définies.
+
+    En production, les variables sont fournies par le serveur ; le fichier .env sert au poste de développement.
+    Ignoré pendant les tests (pytest) pour que la suite ne dépende pas des clés locales.
+    """
+    import sys
+
+    if not force and ("pytest" in sys.modules or os.environ.get("TEACHERS_SKIP_DOTENV")):
+        return
+    for path in (BASE_DIR.parent / ".env", BASE_DIR / ".env"):
+        if not path.is_file():
+            continue
+        for raw in path.read_text(encoding="utf-8").splitlines():
+            line = raw.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            key, value = key.strip().removeprefix("export ").strip(), value.strip()
+            if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+                value = value[1:-1]
+            os.environ.setdefault(key, value)
+
+
+_load_dotenv()
+
+
 def env(key: str, default: str | None = None) -> str | None:
     return os.environ.get(key, default)
 
