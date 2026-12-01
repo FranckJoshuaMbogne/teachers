@@ -48,6 +48,10 @@ INSTALLED_APPS = [
     "apps.support",      # M21 Support & litiges
     "apps.finance",      # M23 Finance & comptabilité
     "apps.chat",         # M24 Messagerie interne & groupes
+    "apps.progress",     # M16 Suivi pédagogique & progression
+    "apps.assessments",  # M17 Évaluations à domicile
+    "apps.documents",    # M18 Documentation & épreuves
+    "apps.reviews",      # M20 Avis & réputation
 ]
 
 MIDDLEWARE = [
@@ -157,7 +161,9 @@ CELERY_BEAT_SCHEDULE = {
     "rappels-seances": {"task": "apps.scheduling.tasks.send_session_reminders", "schedule": 60 * 10},
     "surveillance-seances": {"task": "apps.tracking.tasks.watch_sessions", "schedule": 60 * 5},
     "facturation-quotidienne": {"task": "apps.billing.tasks.daily_billing", "schedule": 60 * 60 * 6},
+    "rapports-mensuels": {"task": "apps.progress.tasks.monthly_reports", "schedule": 60 * 60 * 12},
 }
+DOCUMENT_MAX_MB = int(env("DOCUMENT_MAX_MB", "15"))
 # Horizon de génération des séances à partir des créneaux hebdomadaires
 SCHEDULING_HORIZON_DAYS = int(env("SCHEDULING_HORIZON_DAYS", "21"))
 # Suivi des séances (M15)

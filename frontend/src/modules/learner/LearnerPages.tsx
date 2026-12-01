@@ -49,6 +49,8 @@ export function LearnerHome() {
             </span>
           </div>
 
+          <Link to="/eleve/documents" className="card quick">Mes documents, notes et progression →</Link>
+
           <section>
             <h2>Mes matières et mes tuteurs</h2>
             <ul className="list">

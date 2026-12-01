@@ -17,6 +17,8 @@ def admin_dashboard():
     from apps.matching.models import Assignment
     from apps.profiles.models import Learner, ParentProfile, TutorProfile
     from apps.billing.models import Invoice, PaymentProof
+    from apps.documents.models import Document
+    from apps.reviews.models import Review
     from apps.notifications.models import Delivery
     from apps.support.models import Ticket
     from apps.recruitment.models import TutorDocument
@@ -34,6 +36,10 @@ def admin_dashboard():
              reverse("admin:billing_invoice_changelist") + "?status__exact=open"),
         item("Tickets ouverts", Ticket.objects.exclude(status="resolved").count(),
              reverse("admin:support_ticket_changelist")),
+        item("Avis à modérer", Review.objects.filter(status="pending").count(),
+             reverse("admin:reviews_review_changelist") + "?status__exact=pending"),
+        item("Documents proposés à la bibliothèque", Document.objects.filter(library="pending").count(),
+             reverse("admin:documents_document_changelist") + "?library__exact=pending"),
         item("Parents à valider", ParentProfile.objects.filter(validation_status="pending").count(),
              reverse("admin:profiles_parentprofile_changelist") + "?validation_status__exact=pending"),
         item("Candidatures tuteurs", TutorProfile.objects.filter(validation_status="applicant").filter(

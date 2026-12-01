@@ -165,7 +165,17 @@ def learner_profile(learner: Learner) -> list[dict]:
     for subject in learner.subjects.all().order_by("name"):
         test = learner.placement_tests.filter(subject=subject, status=PlacementTest.Status.COMPLETED).first()
         form = form_rows.get(subject.pk)
-        if test:
+        from apps.assessments.models import HomeAssessment
+
+        evaluation = HomeAssessment.objects.filter(assignment__learner=learner, assignment__subject=subject,
+                                                   status="graded").order_by("-graded_at").first()
+        if evaluation and (not test or evaluation.graded_at > test.completed_at):
+            score, source, confidence = evaluation.score_pct, "evaluation", PlacementTest.Confidence.MEDIUM
+            strong = sorted(ch for ch, v in evaluation.chapter_scores.items() if v >= STRONG)
+            weak = sorted((ch for ch, v in evaluation.chapter_scores.items() if v < WEAK),
+                          key=lambda c: evaluation.chapter_scores[c])
+            date = evaluation.graded_at
+        elif test:
             score, source, confidence = test.score_pct, "test", test.confidence
             strong = sorted(ch for ch, v in test.chapter_scores.items() if v >= STRONG)
             weak = sorted((ch for ch, v in test.chapter_scores.items() if v < WEAK), key=lambda c: test.chapter_scores[c])

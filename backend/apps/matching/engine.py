@@ -71,8 +71,13 @@ def score(learner: Learner, tutor: TutorProfile, weights: MatchingSettings, lear
     c.parts["experience"] = min(years, 10) / 10 * 0.6 + ((best or 12) / 20) * 0.4
     c.reasons.append(f"{years} an(s) d'expérience" + (f", recrutement noté {best:.0f}/20" if best else ""))
 
-    # Avis des familles : module M20 (lot 5). En attendant, note neutre.
-    c.parts["reviews"] = 0.5
+    from apps.reviews.services import rating_factor, tutor_rating
+
+    factor = rating_factor(tutor)
+    c.parts["reviews"] = factor if factor is not None else 0.5
+    r = tutor_rating(tutor)
+    if r["count"]:
+        c.reasons.append(f"Avis des familles : {r['average']}/5 ({r['count']})")
 
     if parent.neighborhood_id and tutor.neighborhoods.filter(pk=parent.neighborhood_id).exists():
         c.parts["proximity"] = 1.0

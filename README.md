@@ -64,6 +64,15 @@ Les notifications push fonctionnent sur Android (Chrome) et sur iPhone à partir
 
 Le montant mensuel d'une famille se saisit sur chaque affectation (fiche élève ou liste des affectations). Les factures du mois sont créées automatiquement (tâche quotidienne) ou avec `python manage.py run_billing`.
 
+## Lot 5 — Évaluations, épreuves PDF, avis, progression (livré)
+
+| Module | Contenu |
+| --- | --- |
+| M17 Évaluations à domicile (`assessments`) | Le tuteur programme une évaluation (élève, date, chapitres, barème, consignes) : l'élève et le parent sont prévenus. Il la note ensuite avec la réussite par chapitre ; le parent reçoit le résultat. La note devient le score actuel du profil de niveau (points forts / à renforcer) si elle est plus récente que le dernier test |
+| M18 Documents & épreuves (`documents`) | PDF déposés par le tuteur pour ses élèves (contrôle du contenu, 15 Mo max, stockage privé). Corrigé publié à une date choisie. Proposition à la bibliothèque : après validation de l'admin, visible par tous les élèves de la même classe et matière. Élève et parent ouvrent le PDF ; une copie reste sur le téléphone pour le relire hors connexion ; « nouveau » tant qu'il n'a pas été ouvert |
+| M20 Avis (`reviews`) | Un avis par tuteur et par mois, seulement après une séance confirmée. Note seule publiée tout de suite, commentaire relu par l'admin. À partir de 3 avis, la note moyenne entre dans le score de matching |
+| M16 Progression (`progress`) | Courbe par matière (tests et évaluations), chiffres du mois (séances, heures, participation). Le 1er de chaque mois, bilan du mois écoulé envoyé au parent (séances, heures, participation, notes, dernière recommandation) |
+
 ## Back-office admin
 
 `/admin/` (Django Admin) :
@@ -140,7 +149,11 @@ Documentation interactive : `/api/v1/docs`.
 | GET, POST | `/api/v1/billing/methods` · `/billing/invoices` · `/{id}/extension` · `/{id}/proofs` · `/{id}/receipt` | parent |
 | GET | `/api/v1/billing/tutor/balance` · `/billing/tutor/overdue-families` | tuteur |
 | GET, POST | `/api/v1/chat/direct` · `/chat/groups` · `/{id}/join` · `/{id}/messages` | tuteur |
+| GET, POST | `/api/v1/assessments` · `/{id}/grade` · `/tutor/assignments` | tuteur (écriture), parent et élève (lecture) |
+| GET, POST | `/api/v1/documents/tutor` · `/documents/learner` · `/documents/parent/{id}` · `/documents/{id}/file` | tuteur · élève · parent |
+| GET, POST | `/api/v1/reviews` · `/reviews/parent` · `/reviews/tutor` | parent · tuteur |
+| GET | `/api/v1/progress/learners/{id}` · `/progress/me` | parent, tuteur affecté · élève |
 
 ## Prochains lots
 
-Lot 5 : évaluations à domicile (M17), épreuves PDF (M18), avis (M20), courbes de progression et rapports périodiques (M16). Lot 6 : concours (M30–M31) et IA (M40, M42, M44). Détail dans le doc d'architecture du projet.
+Lot 6 : concours (M30–M31) et IA (M40, M42, M44). Détail dans le doc d'architecture du projet.
