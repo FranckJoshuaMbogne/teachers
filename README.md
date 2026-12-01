@@ -141,7 +141,8 @@ python manage.py migrate
 python manage.py seed_referential
 python manage.py seed_catalog
 python manage.py generate_vapid_keys   # copier les deux lignes dans .env pour le push
-python manage.py createsuperuser   # puis mettre role = admin ; la double authentification sera demandée
+python manage.py createsuperuser   # compte administrateur ; la double authentification sera demandée
+python manage.py seed_demo         # comptes de démo (parent, élève, 2 tuteurs, étudiante) — refusé en production
 python manage.py runserver
 
 # Front-end (autre terminal)
