@@ -1,3 +1,4 @@
+import { VoiceButton } from "../contests/ContestPages";
 import { FormEvent, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
@@ -37,6 +38,24 @@ export function SessionActionDialog({ sessionId, label, mode, online = false, on
   const [code, setCode] = useState("");
   const [text, setText] = useState("");
   const [report, setReport] = useState({ chapters: "", exercises: "", participation: 0, homework: "", recommendation: "" });
+  const [notes, setNotes] = useState("");
+  const [drafting, setDrafting] = useState(false);
+  const [draftNote, setDraftNote] = useState<string | null>(null);
+
+  // M43 : brouillon du compte rendu à partir de notes rapides (ou dictées), relu par le tuteur avant envoi.
+  const draft = async () => {
+    setDrafting(true);
+    setDraftNote(null);
+    try {
+      const d = await api<typeof report & { source: string }>(`/tutoring-ai/copilot/sessions/${sessionId}/draft-report`, "POST", { notes });
+      setReport({ chapters: d.chapters, exercises: d.exercises, participation: d.participation, homework: d.homework, recommendation: d.recommendation });
+      setDraftNote("Brouillon rempli : relisez et corrigez avant d'envoyer.");
+    } catch (e) {
+      setDraftNote(e instanceof Error ? e.message : "Brouillon indisponible.");
+    } finally {
+      setDrafting(false);
+    }
+  };
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -76,6 +95,15 @@ export function SessionActionDialog({ sessionId, label, mode, online = false, on
         )}
         {mode === "finish" && (
           <>
+            <details className="copilot">
+              <summary>Rédiger avec l'assistant</summary>
+              <div className="composer with-mic">
+                <VoiceButton onText={(t) => setNotes((n) => (n ? `${n}\n${t}` : t))} />
+                <textarea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Notes rapides : notions vues, exercices, devoirs, remarques…" />
+                <button type="button" className="secondary" disabled={drafting || notes.trim().length < 10} onClick={draft}>{drafting ? "…" : "Remplir"}</button>
+              </div>
+              {draftNote && <p className="small muted">{draftNote}</p>}
+            </details>
             <Field label="Notions et chapitres abordés"><textarea rows={2} value={report.chapters} onChange={(e) => setReport({ ...report, chapters: e.target.value })} required /></Field>
             <Field label="Exercices réalisés"><textarea rows={2} value={report.exercises} onChange={(e) => setReport({ ...report, exercises: e.target.value })} required /></Field>
             <fieldset className="chips">

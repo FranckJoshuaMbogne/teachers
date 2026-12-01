@@ -51,6 +51,10 @@ export function HomePage() {
           <strong>Je suis tuteur</strong>
           <span>Mon téléphone et mon PIN</span>
         </Link>
+        <Link className="role-card" to="/etudiant/connexion">
+          <strong>Je suis étudiant</strong>
+          <span>Concours, soutien universitaire, mémoire</span>
+        </Link>
       </div>
       <div className="home-links">
         <Link to="/offres">Voir nos offres</Link>
@@ -60,7 +64,7 @@ export function HomePage() {
   );
 }
 
-export function ParentLoginPage() {
+export function ParentLoginPage({ who = "parent" }: { who?: "parent" | "student" }) {
   const login = useLogin();
   const { error, busy, run } = useSubmit();
   const [phone, setPhone] = useState("");
@@ -68,11 +72,11 @@ export function ParentLoginPage() {
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    run(async () => login(await api<TokenOut>("/auth/parent/login", "POST", { phone, password })));
+    run(async () => login(await api<TokenOut>(`/auth/${who}/login`, "POST", { phone, password })));
   };
 
   return (
-    <Shell title="Connexion parent" onLogout={false}>
+    <Shell title={who === "student" ? "Connexion étudiant" : "Connexion parent"} onLogout={false}>
       <form onSubmit={submit} className="card form">
         <Field label="Téléphone">
           <input inputMode="tel" autoComplete="tel" placeholder="6XX XX XX XX" value={phone} onChange={(e) => setPhone(e.target.value)} required />
@@ -83,14 +87,14 @@ export function ParentLoginPage() {
         <ErrorNote message={error} />
         <button className="primary" disabled={busy}>Se connecter</button>
         <p className="muted">
-          Pas encore de compte ? <Link to="/parent/inscription">Créer un compte parent</Link>
+          Pas encore de compte ? <Link to={who === "student" ? "/etudiant/inscription" : "/parent/inscription"}>{who === "student" ? "Créer un compte étudiant" : "Créer un compte parent"}</Link>
         </p>
       </form>
     </Shell>
   );
 }
 
-export function ParentRegisterPage() {
+export function ParentRegisterPage({ who = "parent" }: { who?: "parent" | "student" }) {
   const login = useLogin();
   const { error, busy, run } = useSubmit();
   const [step, setStep] = useState<"form" | "otp">("form");
@@ -101,17 +105,17 @@ export function ParentRegisterPage() {
   const register = (e: FormEvent) => {
     e.preventDefault();
     run(async () => {
-      await api("/auth/parent/register", "POST", form);
+      await api(`/auth/${who}/register`, "POST", form);
       setStep("otp");
     });
   };
   const verify = (e: FormEvent) => {
     e.preventDefault();
-    run(async () => login(await api<TokenOut>("/auth/parent/verify-otp", "POST", { phone: form.phone, code })));
+    run(async () => login(await api<TokenOut>(`/auth/${who}/verify-otp`, "POST", { phone: form.phone, code })));
   };
 
   return (
-    <Shell title="Créer un compte parent" onLogout={false}>
+    <Shell title={who === "student" ? "Créer un compte étudiant" : "Créer un compte parent"} onLogout={false}>
       {step === "form" ? (
         <form onSubmit={register} className="card form">
           <div className="row">
@@ -141,7 +145,7 @@ export function ParentRegisterPage() {
           <button
             type="button"
             className="link"
-            onClick={() => run(async () => void (await api("/auth/parent/otp/resend", "POST", { phone: form.phone })))}
+            onClick={() => run(async () => void (await api(`/auth/${who}/otp/resend`, "POST", { phone: form.phone })))}
           >
             Renvoyer le code
           </button>

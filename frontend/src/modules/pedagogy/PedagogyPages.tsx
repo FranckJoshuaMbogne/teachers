@@ -5,6 +5,7 @@ import { Link, useParams } from "react-router-dom";
 import { ErrorNote, Field, HelpButton, Shell } from "../../components/ui";
 import { api, ApiError, upload } from "../../lib/api";
 import { loadSession } from "../../lib/session";
+import { AiConsentToggle, ExerciseGenerator } from "../campus/CampusPages";
 
 // --- Types -------------------------------------------------------------------
 
@@ -220,6 +221,7 @@ export function ParentProgressPage() {
         <>
           <MonthSummary m={data.month} />
           <section><h2>Progression</h2><ProgressChart series={data.series} /></section>
+          <AiConsentToggle learnerId={learnerId!} firstName={data.first_name} />
           <section><h2>Évaluations</h2><AssessmentList items={mine} /></section>
           <section><h2>Documents et épreuves</h2><DocList docs={docs} /></section>
           <section>
@@ -297,7 +299,7 @@ export function LearnerStudyPage() {
 // --- Tuteur : évaluations, documents, avis ---------------------------------------
 
 export function TutorPedagogyPage() {
-  const [tab, setTab] = useState<"evaluations" | "documents" | "avis">("evaluations");
+  const [tab, setTab] = useState<"evaluations" | "documents" | "copilote" | "avis">("evaluations");
   const [assignments, setAssignments] = useState<TutorAssignment[]>([]);
   useEffect(() => {
     api<TutorAssignment[]>("/assessments/tutor/assignments").then(setAssignments).catch(() => {});
@@ -306,14 +308,15 @@ export function TutorPedagogyPage() {
     <Shell title="Suivi pédagogique">
       <Link to="/tuteur" className="small">← Retour</Link>
       <div className="chips tabs">
-        {(["evaluations", "documents", "avis"] as const).map((t) => (
+        {(["evaluations", "documents", "copilote", "avis"] as const).map((t) => (
           <button key={t} className={tab === t ? "chip on" : "chip"} onClick={() => setTab(t)}>
-            {t === "evaluations" ? "Évaluations" : t === "documents" ? "Documents" : "Mes avis"}
+            {t === "evaluations" ? "Évaluations" : t === "documents" ? "Documents" : t === "copilote" ? "Exercices IA" : "Mes avis"}
           </button>
         ))}
       </div>
       {tab === "evaluations" && <TutorAssessments assignments={assignments} />}
       {tab === "documents" && <TutorDocuments assignments={assignments} />}
+      {tab === "copilote" && <ExerciseGenerator subjects={assignments} />}
       {tab === "avis" && <TutorReviews />}
     </Shell>
   );

@@ -15,6 +15,7 @@ class User(AbstractUser):
         PARENT = "parent", "Parent"
         LEARNER = "learner", "Élève"
         TUTOR = "tutor", "Tuteur"
+        STUDENT = "student", "Étudiant"
         ADMIN = "admin", "Administrateur"
         OPERATOR = "operator", "Opérateur / support"
         PEDAGOGY = "pedagogy", "Responsable pédagogique"

@@ -83,6 +83,16 @@ Le montant mensuel d'une famille se saisit sur chaque affectation (fiche élève
 | M42 Plan de préparation (`contests`) | Plan semaine par semaine jusqu'à l'épreuve selon les heures disponibles et le niveau mesuré par matière (matière faible = plus de temps, deux dernières semaines de tests blancs). Proposé par l'IA (réponse vérifiée), sinon plan standard calculé. Objectifs de la semaine envoyés chaque lundi |
 | M44 Assistant Direction (`assistant`) | Le tuteur écrit (ou dicte) sa question. Réponse tirée de la base de connaissances gérée par l'admin et de son contexte (élèves, solde, familles en retard — jamais de numéro). Escalade automatique vers la messagerie de la direction si la réponse n'est pas dans le guide, si c'est une décision (argent, exception) ou s'il demande un humain. `python manage.py seed_knowledge` crée 12 articles de départ |
 
+## Lot 7 — Section universitaire et IA avancée (livré)
+
+| Module | Contenu |
+| --- | --- |
+| Rôle étudiant (`accounts`, `campus`) | Inscription étudiant (nom, téléphone, e-mail, mot de passe) avec code de vérification par e-mail, puis profil : université, filière, niveau (prépa, BTS/HND, Licence, Master, Doctorat) |
+| M32 Services universitaires (`campus`) | Demandes sur devis : préparation concours, soutien en cours universitaires, documentation, mémoire / rapport de stage, assistance à domicile, informatique (5 demandes ouvertes max). L'admin chiffre le devis depuis le back-office, l'étudiant accepte ou refuse, paie par Orange Money / MTN MoMo / Wave avec capture d'écran (mêmes contrôles que les parents), l'admin valide : écriture au grand livre (compte dans le rapport financier). Tuteur désigné par l'admin : prévenu, crédité de sa part (70 % par défaut, modifiable par demande), voit la mission sans les coordonnées de l'étudiant |
+| M41 Assistant d'étude (`tutoring_ai`) | Pour l'élève, seulement si le parent l'active (« Suivi et progression ») ; toujours disponible pour l'étudiant. Méthode guidée : questions, indices, méthode sur un autre exemple, jamais la réponse d'un devoir. Langue selon le sous-système, quota quotidien, noms masqués avant envoi. 3 questions sur la même notion en 7 jours = le tuteur de la matière est prévenu. Dictée et lecture à voix haute par le téléphone |
+| M43 Copilote du tuteur (`tutoring_ai`) | Fin de séance : notes rapides (tapées ou dictées) → brouillon du compte rendu à relire avant envoi. Générateur d'exercices par notion et difficulté ; si l'IA est coupée, exercices tirés de la banque de questions validées |
+| M44 Voix | Dictée vocale et lecture des réponses avec la reconnaissance et la synthèse vocales du navigateur (gratuit, rien ne passe par un service payant) dans l'assistant Direction, l'assistant d'étude et le compte rendu |
+
 ## Back-office admin
 
 `/admin/` (Django Admin) :
@@ -166,7 +176,13 @@ Documentation interactive : `/api/v1/docs`.
 | GET, POST | `/api/v1/contests` · `/{id}` · `/{id}/follow` · `/{id}/unfollow` · `/{id}/plan` | tous (plan : parent, élève, étudiant) |
 | POST, PUT | `/api/v1/contests/mocks/{id}/start` · `/attempts/{id}/answers` · `/attempts/{id}/submit` | élève, étudiant |
 | GET, POST | `/api/v1/assistant/direction` | tuteur |
+| POST | `/api/v1/auth/student/register` · `/student/verify-otp` · `/student/login` · `/student/otp/resend` | public |
+| GET, PATCH, POST | `/api/v1/campus/me` · `/campus/requests` · `/{id}/accept` · `/{id}/decline` · `/{id}/cancel` · `/{id}/proofs` · `/campus/payment-methods` | étudiant |
+| GET | `/api/v1/campus/tutor/requests` | tuteur |
+| GET, POST | `/api/v1/tutoring-ai/study` · `/study/status` | élève (avec accord parental), étudiant |
+| GET, PUT | `/api/v1/tutoring-ai/parent/learners/{id}/consent` | parent |
+| POST | `/api/v1/tutoring-ai/copilot/sessions/{id}/draft-report` · `/copilot/exercises` | tuteur |
 
-## Prochains lots
+## Modules futurs
 
-Détail dans le doc d'architecture du projet.
+Les 30 modules du socle sont livrés (lots 1 à 7). Les modules futurs (F01 à F14 du doc d'architecture : SMS, appli native, nouvelles villes, marketplace de contenus…) se lancent quand leur déclencheur apparaît.

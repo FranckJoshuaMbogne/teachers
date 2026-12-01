@@ -18,6 +18,7 @@ def admin_dashboard():
     from apps.profiles.models import Learner, ParentProfile, TutorProfile
     from apps.billing.models import Invoice, PaymentProof
     from apps.assistant.models import AssistantMessage
+    from apps.campus.models import ServiceProof, ServiceRequest
     from apps.contests.models import Contest
     from apps.documents.models import Document
     from apps.reviews.models import Review
@@ -41,6 +42,10 @@ def admin_dashboard():
         item("Questions transmises par l'assistant (7 j)",
              AssistantMessage.objects.filter(escalated=True, created_at__gte=timezone.now() - timedelta(days=7)).count(),
              reverse("admin:assistant_assistantmessage_changelist") + "?escalated__exact=1"),
+        item("Demandes étudiantes à chiffrer", ServiceRequest.objects.filter(status="new").count(),
+             reverse("admin:campus_servicerequest_changelist") + "?status__exact=new"),
+        item("Paiements étudiants à vérifier", ServiceProof.objects.filter(status="pending").count(),
+             reverse("admin:campus_serviceproof_changelist") + "?status__exact=pending"),
         item("Concours non publiés", Contest.objects.filter(published=False).count(),
              reverse("admin:contests_contest_changelist") + "?published__exact=0"),
         item("Avis à modérer", Review.objects.filter(status="pending").count(),

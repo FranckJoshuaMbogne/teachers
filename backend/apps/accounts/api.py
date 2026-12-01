@@ -160,6 +160,64 @@ def tutor_login(request, data: PinLoginIn):
     return _token(user)
 
 
+# --- Étudiants (lot 7) : même parcours que les parents, code de vérification par e-mail ---------------
+
+@router.post("/student/register", response={201: MessageOut}, auth=None, throttle=login_throttle)
+def student_register(request, data: ParentRegisterIn):
+    from apps.campus.services import create_student_profile
+
+    phone = services.normalize_phone(data.phone)
+    if User.objects.filter(phone=phone).exists():
+        raise AuthError("Un compte existe déjà avec ce numéro.")
+    email = services.normalize_email(data.email)
+    try:
+        validate_password(data.password)
+    except ValidationError as exc:
+        raise AuthError(" ".join(exc.messages)) from exc
+    with transaction.atomic():
+        user = User.objects.create_user(
+            username=phone, password=data.password, phone=phone, email=email,
+            first_name=data.first_name.strip(), last_name=data.last_name.strip(), role=User.Role.STUDENT,
+        )
+        create_student_profile(user)
+    services.request_otp(phone)
+    return Status(201, {"detail": "Compte créé. Saisissez le code reçu par e-mail."})
+
+
+@router.post("/student/otp/resend", response=MessageOut, auth=None, throttle=login_throttle)
+def student_otp_resend(request, data: PhoneIn):
+    phone = services.normalize_phone(data.phone)
+    if User.objects.filter(phone=phone, role=User.Role.STUDENT, phone_verified=False, email_verified=False).exists():
+        services.request_otp(phone)
+    return {"detail": "Si ce compte attend une vérification, un nouveau code a été envoyé."}
+
+
+@router.post("/student/verify-otp", response=TokenOut, auth=None, throttle=login_throttle)
+def student_verify_otp(request, data: OtpVerifyIn):
+    phone = services.normalize_phone(data.phone)
+    user = User.objects.filter(phone=phone, role=User.Role.STUDENT).first()
+    if user is None:
+        raise AuthError("Code expiré ou introuvable. Demandez un nouveau code.")
+    services.verify_otp(phone, data.code.strip())
+    services.mark_contact_verified(user)
+    return _token(user)
+
+
+@router.post("/student/login", response=TokenOut, auth=None, throttle=login_throttle)
+def student_login(request, data: ParentLoginIn):
+    phone = services.normalize_phone(data.phone)
+    user = User.objects.filter(phone=phone, role=User.Role.STUDENT).first()
+    if user is None or not user.check_password(data.password):
+        if user:
+            audit.log(audit.LOGIN_FAILED, target=user, request=request, metadata={"method": "password"})
+        raise AuthError("Numéro ou mot de passe incorrect.")
+    if not user.contact_verified:
+        raise AuthError("Compte non vérifié. Saisissez le code reçu par e-mail.")
+    if reason := services.access_block_reason(user):
+        raise HttpError(403, reason)
+    return _token(user)
+
+
 @router.get("/me", response=MeOut, auth=any_user)
 def me(request):
     u = request.user

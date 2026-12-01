@@ -55,6 +55,8 @@ INSTALLED_APPS = [
     "apps.ai",           # M40 Passerelle IA
     "apps.contests",     # M30 Concours, M31 Tests blancs, M42 Plans de préparation
     "apps.assistant",    # M44 Assistant IA Direction
+    "apps.campus",       # M32 Section universitaire (étudiants, demandes de services)
+    "apps.tutoring_ai",  # M41 Assistant élève, M43 Copilote tuteur
 ]
 
 MIDDLEWARE = [
