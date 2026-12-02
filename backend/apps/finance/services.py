@@ -80,3 +80,19 @@ def report(year: int, month: int) -> dict:
 def current_month() -> tuple[int, int]:
     today = timezone.localdate()
     return today.year, today.month
+
+
+def monthly_trend(year: int, month: int, months: int = 12) -> list[dict]:
+    """Encaissé, reversé aux tuteurs et marge nette des `months` derniers mois (jusqu'au mois choisi)."""
+    out = []
+    y, m = year, month
+    for _ in range(months):
+        start, end = month_bounds(y, m)
+        period = LedgerEntry.objects.filter(occurred_at__gte=start, occurred_at__lt=end)
+        tot = {k: period.filter(kind=k).aggregate(s=Sum("amount"))["s"] or 0 for k in (
+            LedgerEntry.Kind.PAYMENT, LedgerEntry.Kind.TUTOR_CREDIT, LedgerEntry.Kind.EXPENSE)}
+        received, credits = tot[LedgerEntry.Kind.PAYMENT], tot[LedgerEntry.Kind.TUTOR_CREDIT]
+        out.append({"month": date(y, m, 1), "received": received, "credits": credits,
+                    "net": received - credits - tot[LedgerEntry.Kind.EXPENSE]})
+        y, m = (y - 1, 12) if m == 1 else (y, m - 1)
+    return out[::-1]

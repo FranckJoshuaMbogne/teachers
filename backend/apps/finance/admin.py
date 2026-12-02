@@ -76,8 +76,20 @@ def finance_report(request):
         for b in data["tutor_balances"]:
             w.writerow([b["tutor"], b["balance"]])
         return resp
+    from . import charts
+
+    trend = services.monthly_trend(year, month)
+    prev = trend[-2] if len(trend) > 1 else None
+    delta = (lambda cur, old: None if not old else round(100 * (cur - old) / abs(old)))
     return render(request, "admin/finance/report.html", {
-        **admin.site.each_context(request), "title": f"Finance — {month:02d}/{year}", "d": data,
+        **admin.site.each_context(request), "title": f"Finance — {charts.MONTHS[month - 1]} {year}", "d": data,
+        "chart_trend": charts.trend(trend),
+        "chart_waterfall": charts.waterfall(data["received"], data["tutor_credits"], data["expenses"]),
+        "chart_collection": charts.collection(data["billed"], data["unpaid"]),
+        "chart_balances": charts.balances(data["tutor_balances"]),
+        "delta_received": delta(data["received"], prev and prev["received"]),
+        "delta_net": delta(data["net_margin"], prev and prev["net"]),
+        "trend": trend,
         "rows": [(label, data[key]) for key, label in REPORT_ROWS], "mois": f"{year}-{month:02d}"})
 
 

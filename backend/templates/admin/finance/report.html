@@ -1,22 +1,58 @@
 {% extends "admin/base_site.html" %}
 {% load teachers_admin %}
+{% block content_title %}{% endblock %}
 {% block content %}
-<form method="get" style="margin-bottom:16px">
-  <label>Mois <input type="month" name="mois" value="{{ mois }}"></label>
-  <input type="submit" value="Afficher">
-  <a class="button" href="?mois={{ mois }}&format=csv">Exporter (Excel/CSV)</a>
-</form>
-<p>{{ d.paid_invoices }} facture(s) payée(s) sur {{ d.invoices }} · marge brute {{ d.gross_margin_pct }} % de l'encaissé</p>
-<table style="min-width:420px">
-  <tbody>{% for label, value in rows %}
-    <tr><td>{{ label }}</td><td style="text-align:right;font-weight:600">{{ value|xaf }}</td></tr>
-  {% endfor %}</tbody>
-</table>
-<h2 style="margin-top:24px">Soldes des tuteurs</h2>
-<table style="min-width:420px">
-  <thead><tr><th>Tuteur</th><th style="text-align:right">Solde dû</th></tr></thead>
-  <tbody>{% for b in d.tutor_balances %}<tr><td>{{ b.tutor }}</td><td style="text-align:right">{{ b.balance|xaf }}</td></tr>
-  {% empty %}<tr><td colspan="2">Aucun crédit pour l'instant.</td></tr>{% endfor %}</tbody>
-</table>
-<p style="margin-top:16px">Pour verser un tuteur : <a href="{% url 'admin:finance_tutorpayout_add' %}">enregistrer un versement</a>. Pour une charge : <a href="{% url 'admin:finance_expense_add' %}">ajouter une dépense</a>.</p>
+<div class="tch-hello">
+  <div><span class="tch-kicker">Finance</span><h1>{{ title|cut:"Finance — " }}</h1></div>
+  <form method="get" class="tch-filter">
+    <input type="month" name="mois" value="{{ mois }}" aria-label="Mois" onchange="this.form.submit()">
+    <a class="tch-pill ghost" href="?mois={{ mois }}&format=csv">Exporter (Excel)</a>
+  </form>
+</div>
+
+<div class="tch-grid tch-kpis">
+  <div class="tch-card"><span class="n">{{ d.received|xaf }}</span><span class="l">Encaissé
+    {% if delta_received is not None %}<em class="{% if delta_received >= 0 %}up{% else %}down{% endif %}">{% if delta_received >= 0 %}▲{% else %}▼{% endif %} {{ delta_received }} % vs mois préc.</em>{% endif %}</span></div>
+  <div class="tch-card"><span class="n">{{ d.tutor_credits|xaf }}</span><span class="l">Reversé aux tuteurs</span></div>
+  <div class="tch-card urgent"><span class="n">{{ d.net_margin|xaf }}</span><span class="l">Marge nette · brute {{ d.gross_margin_pct }} %
+    {% if delta_net is not None %}<em class="{% if delta_net >= 0 %}up{% else %}down{% endif %}">{% if delta_net >= 0 %}▲{% else %}▼{% endif %} {{ delta_net }} %</em>{% endif %}</span></div>
+  <div class="tch-card"><span class="n">{{ d.due_to_tutors|xaf }}</span><span class="l">Dû aux tuteurs (soldes)</span></div>
+</div>
+
+<div class="tch-panels">
+  <section class="tch-panel wide">
+    <h3>Les 12 derniers mois</h3>
+    {{ chart_trend }}
+  </section>
+  <section class="tch-panel">
+    <h3>De l'encaissé à la marge nette</h3>
+    {{ chart_waterfall }}
+    {% if d.penalties %}<p class="tch-note">dont amendes encaissées : {{ d.penalties|xaf }}</p>{% endif %}
+  </section>
+  <section class="tch-panel">
+    <h3>Recouvrement du mois</h3>
+    <p class="tch-note">{{ d.paid_invoices }} facture(s) payée(s) sur {{ d.invoices }} · facturé {{ d.billed|xaf }}</p>
+    {{ chart_collection }}
+    <h3 style="margin-top:22px">Soldes dus aux tuteurs</h3>
+    {{ chart_balances }}
+    <p class="tch-note"><a href="{% url 'admin:finance_tutorpayout_add' %}">Enregistrer un versement</a> ·
+      <a href="{% url 'admin:finance_expense_add' %}">Ajouter une dépense</a></p>
+  </section>
+</div>
+
+<details class="tch-table">
+  <summary>Voir les chiffres en tableau</summary>
+  <table>
+    <tbody>{% for label, value in rows %}<tr><td>{{ label }}</td><td class="num">{{ value|xaf }}</td></tr>{% endfor %}</tbody>
+  </table>
+  <table>
+    <thead><tr><th>Mois</th><th class="num">Encaissé</th><th class="num">Reversé</th><th class="num">Marge nette</th></tr></thead>
+    <tbody>{% for p in trend %}<tr><td>{{ p.month|date:"F Y" }}</td><td class="num">{{ p.received|xaf }}</td><td class="num">{{ p.credits|xaf }}</td><td class="num">{{ p.net|xaf }}</td></tr>{% endfor %}</tbody>
+  </table>
+  <table>
+    <thead><tr><th>Tuteur</th><th class="num">Solde dû</th></tr></thead>
+    <tbody>{% for b in d.tutor_balances %}<tr><td>{{ b.tutor }}</td><td class="num">{{ b.balance|xaf }}</td></tr>
+    {% empty %}<tr><td colspan="2">Aucun crédit pour l'instant.</td></tr>{% endfor %}</tbody>
+  </table>
+</details>
 {% endblock %}
