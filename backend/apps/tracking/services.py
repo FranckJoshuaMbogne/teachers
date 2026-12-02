@@ -32,7 +32,7 @@ class TrackingError(Exception):
 
 
 def _is_tutor(user: User, s: Session) -> bool:
-    return user.role == User.Role.TUTOR and s.assignment.tutor.user_id == user.pk
+    return s.is_taught_by(user)
 
 
 def _is_parent(user: User, s: Session) -> bool:
@@ -262,10 +262,10 @@ def watch(now: datetime | None = None) -> dict:
                f"Le cours de {a.learner.first_name} ({a.subject.name}) prévu à "
                f"{timezone.localtime(s.scheduled_start):%H:%M} n'a pas démarré. Le service Teachers est prévenu.",
                url="/parent/calendrier", critical=True)
-        notify(a.tutor.user, "TUTOR_LATE", "Séance non démarrée",
+        notify(s.effective_tutor.user, "TUTOR_LATE", "Séance non démarrée",
                f"{a.learner.first_name} vous attend depuis {timezone.localtime(s.scheduled_start):%H:%M}.",
                url="/tuteur", critical=True)
-        support.notify_staff("Tuteur en retard", f"{a.tutor.user.get_full_name()} · {a.learner.first_name} · "
+        support.notify_staff("Tuteur en retard", f"{s.effective_tutor.user.get_full_name()} · {a.learner.first_name} · "
                                                  f"{a.subject.name} {s.local_label()}",
                              url=f"/admin/scheduling/session/{s.pk}/change/")
         s.late_alert_sent = True
@@ -275,7 +275,7 @@ def watch(now: datetime | None = None) -> dict:
                                     scheduled_end__lte=now - timedelta(minutes=60)).select_related(
         "assignment__tutor__user", "assignment__learner")
     for s in forgot:
-        notify(s.assignment.tutor.user, "SESSION_NOT_CLOSED", "Séance non terminée",
+        notify(s.effective_tutor.user, "SESSION_NOT_CLOSED", "Séance non terminée",
                f"Terminez la séance de {s.assignment.learner.first_name} et envoyez le compte rendu.",
                url="/tuteur", critical=True)
         s.end_reminder_sent = True

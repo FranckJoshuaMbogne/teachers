@@ -23,6 +23,13 @@
         <form method="post">{% csrf_token %}
           <input type="hidden" name="tutor_id" value="{{ c.tutor.pk }}">
           {% for s in g.subjects %}<input type="hidden" name="subject_ids" value="{{ s.pk }}">{% endfor %}
+          <div class="tch-inline" style="margin-bottom:6px">
+            <select name="weekday" aria-label="Jour"><option value="">Créneau plus tard</option>
+              <option value="0">Lundi</option><option value="1">Mardi</option><option value="2">Mercredi</option>
+              <option value="3">Jeudi</option><option value="4">Vendredi</option><option value="5">Samedi</option><option value="6">Dimanche</option></select>
+            <input type="time" name="start_time" value="16:00" aria-label="Heure">
+            <input type="number" name="duration" value="90" min="30" max="240" style="width:64px" aria-label="Durée (min)">
+          </div>
           <input type="submit" value="Affecter" class="default" {% if not parent_validated %}disabled{% endif %}>
         </form>
       </td>

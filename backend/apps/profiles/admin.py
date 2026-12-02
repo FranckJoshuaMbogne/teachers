@@ -98,7 +98,7 @@ class TutorProfileAdmin(admin.ModelAdmin):
     readonly_fields = ("user", "validation_status", "validated_at", "validated_by", "created_at", "blockers",
                        "chat_link")
     inlines = RECRUITMENT_INLINES
-    actions = ["validate_action", "reject_action", "suspend_action", "reactivate_action"]
+    actions = ["validate_action", "force_validate_action", "reject_action", "suspend_action", "reactivate_action"]
 
     @admin.display(description="compte")
     def account_status(self, obj):
@@ -123,7 +123,10 @@ class TutorProfileAdmin(admin.ModelAdmin):
     def blockers(self, obj):
         if obj.validation_status != TutorProfile.Validation.APPLICANT:
             return "—"
-        return ", ".join(recruitment.validation_blockers(obj)) or "Prêt à valider"
+        missing = recruitment.validation_blockers(obj)
+        if not missing:
+            return "Prêt à valider"
+        return ", ".join(missing) + " — ou action « Valider manuellement » (motif obligatoire)."
 
     def get_inlines(self, request, obj):
         return RECRUITMENT_INLINES if obj else []
@@ -148,6 +151,13 @@ class TutorProfileAdmin(admin.ModelAdmin):
             **self.admin_site.each_context(request), "title": title, "objects": queryset, "form": form,
             "action": action, "selected": request.POST.getlist(admin.helpers.ACTION_CHECKBOX_NAME),
         })
+
+    @admin.action(description="Valider manuellement (sans tous les justificatifs) — motif obligatoire")
+    def force_validate_action(self, request, queryset):
+        return self._reason_action(
+            request, queryset.exclude(validation_status=TutorProfile.Validation.VALIDATED), "force_validate_action",
+            "Valider manuellement des tuteurs",
+            lambda t, r: recruitment.approve(actor=request.user, tutor=t, request=request, force_reason=r))
 
     @admin.action(description="Refuser la candidature")
     def reject_action(self, request, queryset):

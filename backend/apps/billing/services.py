@@ -191,12 +191,40 @@ def _allocate_credits(invoice: Invoice, base_part: int, actor) -> list[tuple]:
         amount = round(base_part * line.amount / invoice.base_amount * share / 100)
         if amount <= 0:
             continue
-        LedgerEntry.objects.create(kind=LedgerEntry.Kind.TUTOR_CREDIT, amount=amount, occurred_at=timezone.now(),
-                                   tutor=a.tutor, assignment=a, invoice=invoice, parent=invoice.parent,
-                                   memo=f"{a.learner.first_name} · {invoice.period_label()} · {share:g} %",
-                                   metadata={"share_percent": share}, created_by=actor)
-        credits.append((a.tutor, amount, a.learner.first_name))
+        # Remplacements : la part tuteur du mois est répartie au prorata des séances assurées par chacun.
+        split = _sessions_split(a, invoice.period)
+        total_sessions = sum(split.values())
+        allocated = 0
+        for i, (tutor, n) in enumerate(split.items() if total_sessions else [(a.tutor, 1)]):
+            part = amount - allocated if i == len(split) - 1 or not total_sessions else round(amount * n / total_sessions)
+            allocated += part
+            if part <= 0:
+                continue
+            note = "" if tutor == a.tutor else f" · remplacement ({n} séance{'s' if n > 1 else ''})"
+            LedgerEntry.objects.create(kind=LedgerEntry.Kind.TUTOR_CREDIT, amount=part, occurred_at=timezone.now(),
+                                       tutor=tutor, assignment=a, invoice=invoice, parent=invoice.parent,
+                                       memo=f"{a.learner.first_name} · {invoice.period_label()} · {share:g} %{note}"[:200],
+                                       metadata={"share_percent": share, "sessions": n if total_sessions else None},
+                                       created_by=actor)
+            credits.append((tutor, part, a.learner.first_name))
     return credits
+
+
+def _sessions_split(assignment, period) -> dict:
+    """{tuteur: nombre de séances assurées} sur le mois facturé (titulaire et remplaçants)."""
+    from datetime import datetime, time
+
+    from apps.scheduling.models import LOCAL_TZ, Session
+
+    start = datetime.combine(period, time.min, tzinfo=LOCAL_TZ)
+    end = datetime.combine((period + timedelta(days=32)).replace(day=1), time.min, tzinfo=LOCAL_TZ)
+    counts: dict = {}
+    for s in Session.objects.filter(assignment=assignment, scheduled_start__gte=start, scheduled_start__lt=end,
+                                    status__in=("completed", "confirmed")).select_related("substitute"):
+        t = s.substitute or assignment.tutor
+        counts[t] = counts.get(t, 0) + 1
+    # Titulaire en premier ; le dernier de la liste reçoit le reste de l'arrondi.
+    return dict(sorted(counts.items(), key=lambda kv: kv[0] != assignment.tutor))
 
 
 def _allocate_penalty_share(invoice: Invoice, penalty_part: int, actor) -> list[tuple]:

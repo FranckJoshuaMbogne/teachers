@@ -104,9 +104,14 @@ def generate_for_slot(slot: WeeklySlot, horizon_days: int | None = None) -> int:
     while d <= last:
         start = _aware(d, slot.start_time)
         if start > timezone.now():
+            from apps.staffing.services import replacement_on
+
+            rep = replacement_on(slot.assignment, d)
             _, made = Session.objects.get_or_create(slot=slot, occurrence_date=d, defaults={
                 "assignment": slot.assignment, "scheduled_start": start,
-                "scheduled_end": start + timedelta(minutes=slot.duration_minutes)})
+                "scheduled_end": start + timedelta(minutes=slot.duration_minutes),
+                "substitute": rep.substitute if rep else None,
+                "substitution_note": rep.reason[:200] if rep else ""})
             created += made
         d += timedelta(days=7)
     return created
@@ -126,7 +131,7 @@ def _role_on(session: Session, user: User) -> str | None:
         return "admin"
     if user.role == User.Role.PARENT and a.learner.parent.user_id == user.pk:
         return "parent"
-    if user.role == User.Role.TUTOR and a.tutor.user_id == user.pk:
+    if session.is_taught_by(user):
         return "tutor"
     return None
 
@@ -169,9 +174,11 @@ def reschedule_session(*, actor: User, session: Session, new_start: datetime, re
     duration = session.scheduled_end - session.scheduled_start
     new_end = new_start + duration
     a = session.assignment
+    t = session.effective_tutor
     clash = Session.objects.filter(status=Session.Status.PLANNED, scheduled_start__lt=new_end,
                                    scheduled_end__gt=new_start).filter(
-        Q(assignment__tutor=a.tutor) | Q(assignment__learner=a.learner)).exclude(pk=session.pk)
+        Q(assignment__tutor=t, substitute__isnull=True) | Q(substitute=t)
+        | Q(assignment__learner=a.learner)).exclude(pk=session.pk)
     if clash.exists():
         raise SchedulingError("Conflit avec une autre séance du tuteur ou de l'élève.")
     if session.rescheduled_from is None:
@@ -200,11 +207,11 @@ def send_reminders(now: datetime | None = None) -> int:
             continue
         a = s.assignment
         if s.scheduled_start - now > timedelta(hours=1):
-            text = f"{a.subject.name} avec {a.tutor.user.get_full_name()} {s.local_label()}."
+            text = f"{a.subject.name} avec {s.effective_tutor.user.get_full_name()} {s.local_label()}."
             notify(a.learner.parent.user, "SESSION_REMINDER", f"Demain : cours de {a.learner.first_name}", text,
                    url="/parent/calendrier", reminder=True)
             notify(a.learner.user, "SESSION_REMINDER", "Cours demain", text, url="/eleve", reminder=True)
-            notify(a.tutor.user, "SESSION_REMINDER", "Séance demain",
+            notify(s.effective_tutor.user, "SESSION_REMINDER", "Séance demain",
                    f"{a.learner.first_name} · {a.subject.name} {s.local_label()}.", url="/tuteur", reminder=True)
             sent += 1
         s.reminder_24h_sent = True
@@ -216,7 +223,7 @@ def send_reminders(now: datetime | None = None) -> int:
         notify(a.learner.parent.user, "SESSION_REMINDER", "Cours dans 1 heure",
                f"{a.learner.first_name} · {a.subject.name} {s.local_label()}.", url="/parent/calendrier",
                reminder=True)
-        notify(a.tutor.user, "SESSION_REMINDER", "Séance dans 1 heure",
+        notify(s.effective_tutor.user, "SESSION_REMINDER", "Séance dans 1 heure",
                f"{a.learner.first_name} · {a.subject.name} {s.local_label()}.", url="/tuteur", reminder=True)
         s.reminder_1h_sent = True
         s.save(update_fields=["reminder_1h_sent"])

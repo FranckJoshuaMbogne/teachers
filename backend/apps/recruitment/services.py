@@ -137,9 +137,26 @@ def validation_blockers(tutor: TutorProfile) -> list[str]:
 
 
 @transaction.atomic
-def approve(*, actor: User, tutor: TutorProfile, request=None) -> None:
-    if blockers := validation_blockers(tutor):
+def approve(*, actor: User, tutor: TutorProfile, request=None, force_reason: str = "") -> None:
+    """Validation normale (tous les justificatifs) ou manuelle par l'admin (motif obligatoire, journalisée)."""
+    blockers = validation_blockers(tutor)
+    if blockers and not force_reason.strip():
         raise RecruitmentError("Validation impossible : " + ", ".join(blockers) + ".")
+    if blockers:
+        # Validation manuelle : les compétences déclarées (ou à défaut les matières de la fiche) deviennent validées.
+        tutor.skills.filter(validated=False).update(validated=True, validated_by=actor)
+        if not tutor.skills.exists():
+            cycles = sorted({lv.cycle for lv in tutor.levels.all()}) or ["primary", "lower_secondary", "upper_secondary"]
+            for subject in tutor.subjects.all():
+                for cycle in cycles:
+                    TutorSkill.objects.get_or_create(tutor=tutor, subject=subject, cycle=cycle,
+                                                     defaults={"validated": True, "validated_by": actor})
+        if not tutor.user.contact_verified:
+            accounts.mark_contact_verified(tutor.user)
+        audit.log("tutor_force_approved", actor=actor, target=tutor.user, reason=force_reason, request=request,
+                  metadata={"missing": blockers})
+    if not tutor.skills.filter(validated=True).exists():
+        raise RecruitmentError("Ajoutez au moins une matière (compétence) avant de valider ce tuteur.")
     profile_validate_tutor(actor=actor, tutor=tutor, request=request)
     # La liste publique des matières du tuteur = ses compétences validées
     tutor.subjects.set(Subject.objects.filter(pk__in=tutor.skills.filter(validated=True).values("subject")))

@@ -38,6 +38,8 @@ class SessionOut(Schema):
     paused: bool
     can_cancel: bool
     can_reschedule: bool
+    substitute: str | None = None
+    is_substitute: bool = False
 
 
 class CancelIn(Schema):
@@ -56,13 +58,14 @@ class RangeIO(Schema):
 
 def _sessions_for(user: User):
     qs = Session.objects.select_related("assignment__learner__parent__user", "assignment__learner__subsystem",
-                                        "assignment__tutor__user", "assignment__subject")
+                                        "assignment__tutor__user", "assignment__subject", "substitute__user")
     if user.role == User.Role.PARENT:
         return qs.filter(assignment__learner__parent__user=user)
     if user.role == User.Role.LEARNER:
         return qs.filter(assignment__learner__user=user)
     if user.role == User.Role.TUTOR:
-        return qs.filter(assignment__tutor__user=user)
+        # Ses séances (y compris celles assurées par un remplaçant) et celles qu'il remplace.
+        return qs.filter(Q(assignment__tutor__user=user) | Q(substitute__user=user))
     return qs.none()
 
 
@@ -80,16 +83,18 @@ def _out(s: Session, user: User) -> dict:
         "status_label": s.get_status_display(), "mode": s.mode, "meeting_url": s.meeting_url,
         "actual_start": local(s.actual_start), "actual_end": local(s.actual_end),
         "duration_minutes": s.duration_minutes,
-        "can_start": startable and user.role in (User.Role.TUTOR, User.Role.PARENT),
-        "can_finish": s.status == Session.Status.STARTED and user.role == User.Role.TUTOR,
+        "can_start": startable and (user.role == User.Role.PARENT or s.is_taught_by(user)),
+        "can_finish": s.status == Session.Status.STARTED and s.is_taught_by(user),
         "can_confirm": s.status == Session.Status.COMPLETED and user.role == User.Role.PARENT,
         "can_go_online": future and not paused and s.mode == Session.Mode.HOME and user.role == User.Role.PARENT,
         "subject": a.subject.label(a.learner.subsystem.code), "learner": a.learner.first_name,
-        "tutor": a.tutor.user.get_full_name(),  # jamais le numéro
+        "tutor": s.effective_tutor.user.get_full_name(),  # jamais le numéro
+        "substitute": s.substitute.user.get_full_name() if s.substitute_id else None,
+        "is_substitute": bool(s.substitute_id) and s.substitute.user_id == user.pk,
         "cancel_reason": s.cancel_reason if s.status == Session.Status.CANCELLED else "",
         "rescheduled": s.rescheduled_from is not None, "paused": paused,
-        "can_cancel": future and not paused and user.role in (User.Role.PARENT, User.Role.TUTOR),
-        "can_reschedule": future and not paused and user.role == User.Role.TUTOR,
+        "can_cancel": future and not paused and (user.role == User.Role.PARENT or s.is_taught_by(user)),
+        "can_reschedule": future and not paused and s.is_taught_by(user),
     }
 
 

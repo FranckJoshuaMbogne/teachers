@@ -63,8 +63,8 @@ class ReportInline(admin.StackedInline):
 
 @admin.register(Session)
 class SessionAdmin(admin.ModelAdmin):
-    list_display = ("scheduled_start", "assignment", "mode", "status", "actual_start", "actual_end", "duration",
-                    "deferred_validation", "late_cancellation")
+    list_display = ("scheduled_start", "assignment", "substitute", "mode", "status", "actual_start", "actual_end",
+                    "duration", "deferred_validation", "late_cancellation")
     list_filter = ("status", "mode", "deferred_validation", "late_cancellation",
                    ("scheduled_start", admin.DateFieldListFilter))
     search_fields = ("assignment__learner__first_name", "assignment__learner__last_name",

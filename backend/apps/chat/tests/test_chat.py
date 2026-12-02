@@ -38,9 +38,8 @@ def test_tutor_sees_own_groups_joins_and_posts(ctx):
     names = {g["name"] for g in groups}
     assert names == {"Tuteurs · Mathématiques", "Quartier · Bonamoussadi (Douala)", "Quartier · Makepe (Douala)"}
     hood = next(g for g in groups if "Bonamoussadi" in g["name"])
-    assert api(c, "get", f"/chat/groups/{hood['id']}/messages", tok).status_code == 403
-    assert api(c, "post", f"/chat/groups/{hood['id']}/messages", tok, {"body": "Bonjour"}).status_code == 400
-    api(c, "post", f"/chat/groups/{hood['id']}/join", tok)
+    # Tuteur validé → inscrit automatiquement aux groupes de ses matières et quartiers.
+    assert api(c, "get", f"/chat/groups/{hood['id']}/messages", tok).status_code == 200
     msgs = api(c, "post", f"/chat/groups/{hood['id']}/messages", tok, {"body": "Qui a des élèves à Bonamoussadi ?"})
     assert msgs.json()[-1]["mine"] is True
 

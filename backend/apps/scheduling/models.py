@@ -119,6 +119,18 @@ class Session(models.Model):
     confirm_deadline = models.DateTimeField(null=True, blank=True)
     confirmed_at = models.DateTimeField(null=True, blank=True)
     closed_by_admin_reason = models.CharField("clôture manuelle (motif)", max_length=300, blank=True)
+    # Remplacement : un autre tuteur assure cette séance (absence, remplacement temporaire).
+    substitute = models.ForeignKey("profiles.TutorProfile", null=True, blank=True, on_delete=models.PROTECT,
+                                   related_name="substitute_sessions", verbose_name="remplaçant")
+    substitution_note = models.CharField("motif du remplacement", max_length=200, blank=True)
+
+    @property
+    def effective_tutor(self):
+        """Tuteur qui assure réellement la séance (remplaçant s'il y en a un)."""
+        return self.substitute or self.assignment.tutor
+
+    def is_taught_by(self, user) -> bool:
+        return user.role == "tutor" and self.effective_tutor.user_id == user.pk
 
     @property
     def duration_minutes(self) -> int | None:

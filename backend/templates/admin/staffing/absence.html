@@ -1,0 +1,49 @@
+{% extends "admin/base_site.html" %}
+{% block content_title %}{% endblock %}
+{% block content %}
+<div class="tch-hello"><div><span class="tch-kicker">Absence</span><h1>{{ absence.tutor.user.get_full_name }}</h1></div>
+  <span class="tch-date">Du {{ absence.start_date|date:"l j F" }} au {{ absence.end_date|date:"l j F Y" }}</span></div>
+<div class="tch-panels">
+  <section class="tch-panel">
+    <h3>Demande · {{ absence.get_status_display }}</h3>
+    <p><strong>{{ absence.get_kind_display }}</strong>{% if absence.reason %} — {{ absence.reason }}{% endif %}</p>
+    <p class="tch-note">{{ total }} séance(s) concernée(s) · {{ uncovered }} sans remplaçant</p>
+    {% if absence.status == "requested" %}
+    <form method="post" class="tch-form">{% csrf_token %}
+      <label>Note pour le tuteur (facultatif) <input name="note" maxlength="300"></label>
+      <button class="button tch-go" name="action" value="approve">Accepter</button>
+      <button class="button tch-danger" name="action" value="reject">Refuser</button>
+    </form>
+    {% endif %}
+  </section>
+  <section class="tch-panel">
+    <h3>Solution rapide</h3>
+    <p>Pour chaque cours, choisissez un remplaçant sur toute la période, ou séance par séance. Sinon, annulez : les familles sont prévenues.</p>
+    {% if uncovered %}<form method="post" onsubmit="return confirm('Annuler toutes les séances sans remplaçant ?')">{% csrf_token %}
+      <button class="button tch-danger" name="action" value="cancel_all">Annuler les {{ uncovered }} séance(s) sans remplaçant</button></form>{% endif %}
+  </section>
+</div>
+{% for g in groups %}
+<section class="tch-panel" style="margin-top:16px">
+  <h3>{{ g.assignment.learner.first_name }} {{ g.assignment.learner.last_name }} · {{ g.assignment.subject.name }} · {{ g.assignment.learner.parent.neighborhood.name|default:"" }}</h3>
+  {% if g.candidates %}
+  <form method="post" class="tch-form">{% csrf_token %}<input type="hidden" name="assignment_id" value="{{ g.assignment.pk }}">
+    <label>Remplaçant sur toute l'absence
+      <select name="substitute_id">{% for c in g.candidates %}<option value="{{ c.tutor.pk }}">{{ c.tutor.user.get_full_name }}{% if c.score %} · score {{ c.score }}{% endif %}</option>{% endfor %}</select></label>
+    <button class="button tch-go" name="action" value="replace_all">Confier toute la période</button>
+  </form>
+  {% else %}<p class="errornote">Aucun tuteur disponible et compétent : annulez ou recrutez.</p>{% endif %}
+  <table class="tch-mini" style="margin-top:10px"><tbody>
+  {% for s in g.sessions %}<tr>
+    <td>{{ s.local_label }}</td>
+    <td>{% if s.substitute_id %}<span class="tch-ok">✓ {{ s.substitute.user.get_full_name }}</span>{% else %}<span class="tch-warn">à couvrir</span>{% endif %}</td>
+    <td>{% if g.candidates %}<form method="post" class="tch-inline">{% csrf_token %}<input type="hidden" name="session_id" value="{{ s.pk }}">
+      <select name="substitute_id">{% for c in g.candidates %}<option value="{{ c.tutor.pk }}">{{ c.tutor.user.get_full_name }}</option>{% endfor %}</select>
+      <button class="button tch-go" name="action" value="substitute">Ce jour-là</button></form>{% endif %}</td>
+    <td><form method="post">{% csrf_token %}<input type="hidden" name="session_id" value="{{ s.pk }}">
+      <button class="tch-link-danger" name="action" value="cancel">Annuler</button></form></td>
+  </tr>{% endfor %}
+  </tbody></table>
+</section>
+{% empty %}<p>Aucune séance planifiée pendant cette absence.</p>{% endfor %}
+{% endblock %}

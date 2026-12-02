@@ -28,6 +28,22 @@ def ensure_groups_for(tutor: TutorProfile) -> list[ChatGroup]:
     return groups
 
 
+def sync_memberships(tutor: TutorProfile) -> int:
+    """Tuteur validé : inscrit automatiquement aux groupes de ses matières validées et de ses quartiers."""
+    if tutor.validation_status != TutorProfile.Validation.VALIDATED:
+        return 0
+    added = 0
+    for g in ensure_groups_for(tutor):
+        _, created = GroupMembership.objects.get_or_create(group=g, tutor=tutor)
+        added += created
+    return added
+
+
+def sync_all() -> int:
+    return sum(sync_memberships(t) for t in TutorProfile.objects.filter(validation_status="validated",
+                                                                       user__status="active"))
+
+
 def suggested_groups(tutor: TutorProfile):
     """Groupes de ses matières et de ses quartiers, plus ceux qu'il a déjà rejoints."""
     ensure_groups_for(tutor)

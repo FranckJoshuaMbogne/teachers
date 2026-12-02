@@ -98,6 +98,16 @@ Le montant mensuel d'une famille se saisit sur chaque affectation (fiche élève
 - Nouvelle charte inspirée de l'affiche Makeda : encre `#0E1726`, vert forêt `#1F5E3B`, citron `#8CC63F`, fond papier ; titres Archivo Black Italic, texte Inter (embarqués, hors connexion) ; cartes « ticket », étiquettes citron, nouvelle icône. Détail : `docs/charte-graphique.md`.
 - Espace élève aux couleurs de la matière du moment (maths vert, SVT vert citron, physique bleu électrique, littérature blanc…) : barre du haut, bandeau « en cours » qui pulse, grande carte d'accueil, boutons. Couleurs modifiables dans l'admin (Référentiel › Matières). API : `GET /api/v1/learner/theme`.
 
+## Emplois du temps, absences et remplacements (livré)
+
+- **Emploi du temps** (`/admin/emploi-du-temps/`) : grille hebdomadaire couleur matière, filtres tuteur / élève / ville, ajout et arrêt de créneaux réguliers (contrôle des disponibilités et des conflits).
+- **Attribution d'un nouvel élève** : la page « Tuteurs recommandés » permet de fixer le créneau en même temps que l'affectation.
+- **Absences des tuteurs** : demande depuis l'appli (`/tuteur/absences`), décision de l'admin, puis pour chaque cours : remplaçant sur toute la période, remplaçant pour une seule séance, ou annulation (familles prévenues).
+- **Remplaçant temporaire** (un jour, une semaine, un mois…) ou **changement définitif de tuteur** depuis la fiche d'affectation (« Remplacer · changer »). Les séances générées pendant un remplacement vont au remplaçant ; la part tuteur du mois est partagée au prorata des séances assurées.
+- **Absences des élèves** : le parent les signale (« Signaler une absence ») ; les séances sont annulées et le tuteur prévenu.
+- **Validation manuelle des tuteurs** : action admin « Valider manuellement » (motif obligatoire, tracé dans l'audit) quand le parcours de recrutement n'est pas complet.
+- **Groupes automatiques** : chaque tuteur validé rejoint les groupes de ses matières et de ses quartiers (et ceux qu'il ajoute ensuite). Rattrapage : `python manage.py sync_groups` ou l'action admin des groupes.
+
 ## Installation de l'appli (PWA)
 
 Bouton « Télécharger l'appli » sur l'accueil : lance l'installation directe sur Android / Chrome / Edge, sinon affiche les étapes (Safari sur iPhone, menu Chrome…). Page `/installer` avec toutes les plateformes, à partager par WhatsApp. Badges « Google Play / App Store — bientôt ». Hébergement et publication sur les stores : `docs/deploiement-et-stores.md`.

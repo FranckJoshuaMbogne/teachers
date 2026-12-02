@@ -59,6 +59,7 @@ export function TutorHome() {
           <Link to="/tuteur/solde" className="card quick">Mon solde</Link>
           <Link to="/tuteur/messages" className="card quick">Messages</Link>
           <Link to="/tuteur/groupes" className="card quick">Groupes</Link>
+          <Link to="/tuteur/absences" className="card quick">Mes absences</Link>
           <Link to="/tuteur/suivi" className="card quick">Évaluations & PDF</Link>
           <Link to="/tuteur/direction" className="card quick">Assistant Direction</Link>
           <Link to="/tuteur/etudiants" className="card quick">Missions étudiantes</Link>

@@ -1,0 +1,74 @@
+{% extends "admin/base_site.html" %}
+{% block content_title %}{% endblock %}
+{% block content %}
+<div class="tch-hello">
+  <div><span class="tch-kicker">Planning</span><h1>Emploi du temps</h1></div>
+  <div class="tch-weeknav">
+    <a class="tch-pill ghost" href="{{ prev }}">←</a>
+    <strong>{{ monday|date:"j M" }} – {{ sunday|date:"j M Y" }}</strong>
+    <a class="tch-pill ghost" href="{{ next }}">→</a>
+    <a class="tch-pill ghost" href="{{ this_week }}">Cette semaine</a>
+  </div>
+</div>
+<form method="get" class="tch-filters">
+  <input type="hidden" name="semaine" value="{{ monday|date:'Y-m-d' }}">
+  <select name="tuteur" onchange="this.form.submit()"><option value="">Tous les tuteurs</option>
+    {% for t in tutors %}<option value="{{ t.pk }}" {% if tutor and tutor.pk == t.pk %}selected{% endif %}>{{ t.user.get_full_name }}</option>{% endfor %}</select>
+  <select name="eleve" onchange="this.form.submit()"><option value="">Tous les élèves</option>
+    {% for l in learners %}<option value="{{ l.pk }}" {% if learner and learner.pk == l.pk %}selected{% endif %}>{{ l.first_name }} {{ l.last_name }}</option>{% endfor %}</select>
+  <select name="ville" onchange="this.form.submit()"><option value="">Toutes les villes</option>
+    {% for c in cities %}<option value="{{ c.pk }}" {% if city and city.pk == c.pk %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select>
+  <span class="tch-note">{{ count }} séance(s) · {{ substituted }} en remplacement</span>
+</form>
+
+<div class="tch-tt" style="grid-template-columns:44px{% for d in days %} minmax({{ d.min_width }}px,1fr){% endfor %}">
+  <div class="tch-tt-hours" style="height:{{ grid_height }}px">{% for h in hours %}<span style="top:{% widthratio forloop.counter0 1 60 %}px">{{ h }}h</span>{% endfor %}</div>
+  {% for d in days %}
+  <div class="tch-tt-day{% if d.today %} today{% endif %}">
+    <div class="tch-tt-head">{{ d.label }} <b>{{ d.date|date:"j" }}</b></div>
+    <div class="tch-tt-col" style="height:{{ grid_height }}px">
+      {% for h in hours %}<i style="top:{% widthratio forloop.counter0 1 60 %}px"></i>{% endfor %}
+      {% for b in d.blocks %}
+      <a class="tch-tt-block st-{{ b.s.status }}{% if b.s.substitute_id %} sub{% endif %}" href="{% url 'admin:scheduling_session_change' b.s.pk %}"
+         style="top:{{ b.top }}px;height:{{ b.height }}px;left:calc({{ b.left }}% + 2px);width:calc({{ b.width }}% - 4px);background:{{ b.color }};color:{{ b.ink }}"
+         title="{{ b.s.assignment.subject.name }} · {{ b.s.assignment.learner.first_name }} · {{ b.s.effective_tutor.user.get_full_name }}{% if b.s.substitute_id %} (remplace {{ b.s.assignment.tutor.user.get_full_name }}){% endif %} · {{ b.s.get_status_display }}">
+        <strong>{{ b.start|time:"H:i" }} {{ b.s.assignment.subject.name }}</strong>
+        <span>{{ b.s.assignment.learner.first_name }} · {{ b.s.effective_tutor.user.first_name }}</span>
+        {% if b.s.substitute_id %}<em>remplaçant</em>{% endif %}
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+<p class="tch-note">Barré : annulée · contour pointillé : remplacement · cliquez une séance pour l'ouvrir.</p>
+
+<div class="tch-panels">
+  <section class="tch-panel">
+    <h3>Ajouter un créneau régulier</h3>
+    <form method="post" class="tch-form">{% csrf_token %}<input type="hidden" name="action" value="add_slot">
+      <label>Cours <select name="assignment_id" required>{% for a in assignments %}<option value="{{ a.pk }}">{{ a.learner.first_name }} {{ a.learner.last_name }} · {{ a.subject.name }} · {{ a.tutor.user.get_full_name }}</option>{% endfor %}</select></label>
+      <label>Jour <select name="weekday">{% for v, l in weekdays %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></label>
+      <label>Heure <input type="time" name="start_time" value="16:00" required></label>
+      <label>Durée (min) <input type="number" name="duration" value="90" min="30" max="240"></label>
+      <label>À partir du <input type="date" name="starts_on" value="{% now 'Y-m-d' %}"></label>
+      <button class="button tch-go">Ajouter</button>
+    </form>
+    <p class="tch-note">Contrôles : disponibilités du tuteur, pas de cours en même temps pour le tuteur ou l'élève.</p>
+  </section>
+  <section class="tch-panel">
+    <h3>Créneaux réguliers ({{ slots|length }})</h3>
+    <div class="tch-scroll"><table class="tch-mini">
+      <tbody>{% for sl in slots %}<tr>
+        <td>{{ sl.get_weekday_display }} {{ sl.start_time|time:"H:i" }}</td>
+        <td>{{ sl.assignment.learner.first_name }} · {{ sl.assignment.subject.name }}</td>
+        <td>{{ sl.assignment.tutor.user.get_full_name }}</td>
+        <td><a href="{% url 'admin-assignment-staffing' sl.assignment_id %}">Remplacer / changer</a></td>
+        <td><form method="post" onsubmit="return confirm('Arrêter ce créneau ? Les séances à venir seront annulées.')">{% csrf_token %}
+          <input type="hidden" name="action" value="stop_slot"><input type="hidden" name="slot_id" value="{{ sl.pk }}">
+          <button class="tch-link-danger">Arrêter</button></form></td>
+      </tr>{% empty %}<tr><td>Aucun créneau.</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+</div>
+{% endblock %}

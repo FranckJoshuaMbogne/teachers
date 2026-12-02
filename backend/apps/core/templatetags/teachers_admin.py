@@ -19,6 +19,11 @@ def admin_dashboard():
     from apps.billing.models import Invoice, PaymentProof
     from apps.assistant.models import AssistantMessage
     from apps.campus.models import ServiceProof, ServiceRequest
+    from apps.staffing.models import TutorAbsence
+    from apps.staffing.services import impacted_sessions
+
+    uncovered = sum(impacted_sessions(ab).filter(substitute__isnull=True).count() for ab in TutorAbsence.objects.filter(
+        status="approved", end_date__gte=timezone.localdate(), start_date__lte=timezone.localdate() + timedelta(days=14)))
     from apps.contests.models import Contest
     from apps.documents.models import Document
     from apps.reviews.models import Review
@@ -48,6 +53,10 @@ def admin_dashboard():
              reverse("admin:campus_serviceproof_changelist") + "?status__exact=pending"),
         item("Concours non publiés", Contest.objects.filter(published=False).count(),
              reverse("admin:contests_contest_changelist") + "?published__exact=0"),
+        item("Absences de tuteurs à traiter", TutorAbsence.objects.filter(status="requested").count(),
+             reverse("admin:staffing_tutorabsence_changelist") + "?status__exact=requested"),
+        item("Séances à couvrir (absences acceptées, 14 j)", uncovered,
+             reverse("admin:staffing_tutorabsence_changelist") + "?status__exact=approved"),
         item("Avis à modérer", Review.objects.filter(status="pending").count(),
              reverse("admin:reviews_review_changelist") + "?status__exact=pending"),
         item("Documents proposés à la bibliothèque", Document.objects.filter(library="pending").count(),

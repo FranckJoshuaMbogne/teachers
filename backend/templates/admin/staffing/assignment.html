@@ -1,0 +1,37 @@
+{% extends "admin/base_site.html" %}
+{% block content_title %}{% endblock %}
+{% block content %}
+<div class="tch-hello"><div><span class="tch-kicker">Suivi</span><h1>{{ a.learner.first_name }} · {{ a.subject.name }}</h1></div>
+  <span class="tch-date">Tuteur titulaire : <strong>{{ a.tutor.user.get_full_name }}</strong>{% if not a.active %} (affectation terminée){% endif %}</span></div>
+<div class="tch-panels">
+  <section class="tch-panel">
+    <h3>Remplaçant temporaire (un jour, une semaine, un mois…)</h3>
+    <form method="post" class="tch-form">{% csrf_token %}<input type="hidden" name="action" value="replace">
+      <label>Remplaçant <select name="tutor_id" required>{% for c in candidates %}<option value="{{ c.tutor.pk }}">{{ c.tutor.user.get_full_name }} · {{ c.tutor.city.name }}{% if c.score %} · score {{ c.score }}{% endif %}</option>{% endfor %}</select></label>
+      <label>Du <input type="date" name="start" value="{{ today|date:'Y-m-d' }}" required></label>
+      <label>Au <input type="date" name="end" value="{{ month_end|date:'Y-m-d' }}" required></label>
+      <label>Motif <input name="reason" required maxlength="200" placeholder="Congé maladie du tuteur"></label>
+      <button class="button tch-go">Confier le remplacement</button>
+    </form>
+    <p class="tch-note">Un seul jour : même date de début et de fin. Les séances déjà planifiées et celles générées ensuite sur la période sont confiées au remplaçant ; sa part est calculée au prorata des séances assurées.</p>
+  </section>
+  <section class="tch-panel">
+    <h3>Changer définitivement de tuteur</h3>
+    <form method="post" class="tch-form">{% csrf_token %}<input type="hidden" name="action" value="change">
+      <label>Nouveau tuteur <select name="tutor_id" required>{% for c in candidates %}<option value="{{ c.tutor.pk }}">{{ c.tutor.user.get_full_name }} · {{ c.tutor.city.name }}</option>{% endfor %}</select></label>
+      <label>À partir du <input type="date" name="effective" value="{{ today|date:'Y-m-d' }}" required></label>
+      <label>Motif <input name="reason" required maxlength="180" placeholder="Demande de la famille"></label>
+      <button class="button tch-danger" onclick="return confirm('Confier définitivement ce suivi au nouveau tuteur ?')">Changer de tuteur</button>
+    </form>
+    <p class="tch-note">Mêmes créneaux et même montant mensuel ; le nouveau tuteur reçoit sa part par défaut. Famille, élève et les deux tuteurs sont prévenus.</p>
+  </section>
+</div>
+<div class="tch-panels">
+  <section class="tch-panel"><h3>Prochaines séances</h3>
+    <table class="tch-mini"><tbody>{% for s in upcoming %}<tr><td>{{ s.local_label }}</td><td>{% if s.substitute_id %}<span class="tch-ok">remplaçant : {{ s.substitute.user.get_full_name }}</span>{% else %}{{ a.tutor.user.get_full_name }}{% endif %}</td></tr>{% empty %}<tr><td>Aucune.</td></tr>{% endfor %}</tbody></table>
+  </section>
+  <section class="tch-panel"><h3>Remplacements</h3>
+    <table class="tch-mini"><tbody>{% for r in replacements %}<tr><td>{{ r.start_date|date:"j M" }} → {{ r.end_date|date:"j M" }}</td><td>{{ r.substitute.user.get_full_name }}</td><td>{{ r.reason }}</td><td>{% if r.active %}actif{% else %}terminé{% endif %}</td></tr>{% empty %}<tr><td>Aucun.</td></tr>{% endfor %}</tbody></table>
+  </section>
+</div>
+{% endblock %}

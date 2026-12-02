@@ -135,7 +135,7 @@ def schedule_created(p):
 
 def _session_parties(session):
     a = session.assignment
-    return a.learner.parent.user, a.tutor.user, a.learner.user
+    return a.learner.parent.user, session.effective_tutor.user, a.learner.user
 
 
 @subscribe(events.SESSION_CANCELLED)

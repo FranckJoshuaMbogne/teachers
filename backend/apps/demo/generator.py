@@ -108,6 +108,7 @@ class Generator:
         self.tutors()
         self.families()
         self.sessions_and_reports()
+        self.staffing()
         self.assessments_and_documents()
         self.billing()
         self.finance()
@@ -297,6 +298,47 @@ class Generator:
             st = (self.now + timedelta(hours=2)).replace(minute=0, second=0, microsecond=0)
             Session.objects.create(assignment=self.assignments[0], occurrence_date=timezone.localdate(st),
                                    scheduled_start=st, scheduled_end=st + timedelta(minutes=90))
+
+    def staffing(self):
+        """Une absence à traiter, une absence couverte par un remplaçant, une absence d'élève."""
+        from apps.scheduling.models import Session
+        from apps.staffing.models import LearnerAbsence, Replacement, TutorAbsence
+
+        if len(self.assignments) < 4:
+            return
+        upcoming = lambda a: Session.objects.filter(assignment=a, status="planned",  # noqa: E731
+                                                    scheduled_start__gt=self.now).order_by("scheduled_start")
+        # 1. Demande en attente : le tableau de bord admin affiche « Absences de tuteurs à traiter ».
+        a = self.assignments[3]
+        first = upcoming(a).first()
+        if first:
+            d = timezone.localtime(first.scheduled_start).date()
+            TutorAbsence.objects.create(tutor=a.tutor, start_date=d, end_date=d + timedelta(days=2), kind="illness",
+                                        reason="Paludisme, certificat médical à suivre")
+        # 2. Absence acceptée et remplaçant désigné : badges « Remplaçant » côté parent, élève et tuteurs.
+        a = self.assignments[0]
+        sub = next((t for t in self.tutor_list if t.pk != a.tutor_id
+                    and t.skills.filter(subject=a.subject, validated=True).exists()), None)
+        nxt = list(upcoming(a)[:2])
+        if sub and nxt:
+            d0, d1 = (timezone.localtime(x.scheduled_start).date() for x in (nxt[0], nxt[-1]))
+            ab = TutorAbsence.objects.create(tutor=a.tutor, start_date=d0, end_date=d1, kind="exam",
+                                             reason="Concours de l'ENS", status="approved", decided_by=self.admin,
+                                             decided_at=self.now)
+            Replacement.objects.create(assignment=a, substitute=sub, start_date=d0, end_date=d1, absence=ab,
+                                       reason="Concours du tuteur titulaire", created_by=self.admin)
+            for x in nxt:
+                x.substitute, x.substitution_note = sub, "Concours du tuteur titulaire"
+                x.save(update_fields=["substitute", "substitution_note"])
+        # 3. Absence d'élève déclarée par le parent, séance annulée.
+        a = self.assignments[2]
+        nxt = upcoming(a).last()
+        if nxt:
+            d = timezone.localtime(nxt.scheduled_start).date()
+            nxt.status, nxt.cancel_reason, nxt.cancelled_at = "cancelled", "Absence de l'élève : voyage familial", self.now
+            nxt.save(update_fields=["status", "cancel_reason", "cancelled_at"])
+            LearnerAbsence.objects.create(learner=a.learner, start_date=d, end_date=d, reason="Voyage familial",
+                                          declared_by=a.learner.parent.user, cancelled_sessions=1)
 
     def assessments_and_documents(self):
         from apps.assessments.models import HomeAssessment

@@ -10,6 +10,15 @@ from .models import ChatGroup, DirectThread, Message
 @admin.register(ChatGroup)
 class ChatGroupAdmin(admin.ModelAdmin):
     list_display = ("name", "kind", "members", "active", "chat_link")
+    actions = ["sync_action"]
+
+    @admin.action(description="Inscrire automatiquement tous les tuteurs validés (matières et quartiers)")
+    def sync_action(self, request, queryset):
+        from django.contrib import messages
+
+        from .services import sync_all
+
+        self.message_user(request, f"{sync_all()} inscription(s) ajoutée(s).", messages.SUCCESS)
     list_filter = ("kind", "active")
     list_editable = ("active",)
     search_fields = ("name",)

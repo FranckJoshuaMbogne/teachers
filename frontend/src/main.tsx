@@ -20,6 +20,7 @@ import { LearnerHome } from "./modules/learner/LearnerPages";
 import { NotificationsPage } from "./modules/notifications/NotificationPages";
 import { ApplyPage } from "./modules/recruitment/RecruitmentPages";
 import { ParentDashboard } from "./modules/parent/ParentPages";
+import { LearnerAbsencePage, TutorAbsencesPage } from "./modules/staffing/StaffingPages";
 import { TutorHome } from "./modules/tutor/TutorPages";
 import "./styles.css";
 import { initInstallCapture } from "./lib/install";
@@ -63,6 +64,8 @@ createRoot(document.getElementById("root")!).render(
         <Route path="/tuteur/groupes" element={<RequireRole role="tutor"><TutorGroupsPage /></RequireRole>} />
         <Route path="/tuteur/groupes/:groupId" element={<RequireRole role="tutor"><GroupChatPage /></RequireRole>} />
         <Route path="/tuteur/disponibilites" element={<RequireRole role="tutor"><AvailabilityPage /></RequireRole>} />
+        <Route path="/tuteur/absences" element={<RequireRole role="tutor"><TutorAbsencesPage /></RequireRole>} />
+        <Route path="/parent/enfant/:learnerId/absence" element={<RequireRole role="parent"><LearnerAbsencePage /></RequireRole>} />
         <Route path="/devenir-tuteur" element={<ApplyPage />} />
         <Route path="/parent/enfant/:learnerId/diagnostic" element={<RequireRole role="parent"><ParentDiagnosticPage /></RequireRole>} />
         <Route path="/eleve/test/:subjectId" element={<RequireRole role="learner"><TakeTestPage /></RequireRole>} />

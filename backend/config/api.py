@@ -34,6 +34,8 @@ from apps.profiles.services import ProfileError
 from apps.progress.api import router as progress_router
 from apps.recruitment.api import router as recruitment_router
 from apps.recruitment.services import RecruitmentError
+from apps.staffing.api import router as staffing_router
+from apps.staffing.services import StaffingError
 from apps.tutoring_ai.api import router as tutoring_ai_router
 from apps.tutoring_ai.services import TutoringAIError
 from apps.reviews.api import router as reviews_router
@@ -64,6 +66,7 @@ api.add_router("/contests", contests_router)
 api.add_router("/assistant", assistant_router)
 api.add_router("/campus", campus_router)
 api.add_router("/tutoring-ai", tutoring_ai_router)
+api.add_router("/staffing", staffing_router)
 
 
 
@@ -88,3 +91,4 @@ api.add_exception_handler(ContestError, _business_error)
 api.add_exception_handler(AssistantError, _business_error)
 api.add_exception_handler(CampusError, _business_error)
 api.add_exception_handler(TutoringAIError, _business_error)
+api.add_exception_handler(StaffingError, _business_error)

@@ -85,6 +85,9 @@ export function ParentDashboard() {
               </Link>{" "}
               <Link className="secondary small-btn inline" to={`/parent/enfant/${lr.id}/progression`}>
                 Suivi et progression
+              </Link>{" "}
+              <Link className="link small-btn inline" to={`/parent/enfant/${lr.id}/absence`}>
+                Signaler une absence
               </Link>
             </li>
           ))}

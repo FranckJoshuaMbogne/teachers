@@ -84,6 +84,7 @@ INSTALLED_APPS = [
     "apps.assistant",    # M44 Assistant IA Direction
     "apps.campus",       # M32 Section universitaire (étudiants, demandes de services)
     "apps.tutoring_ai",  # M41 Assistant élève, M43 Copilote tuteur
+    "apps.staffing",     # M14 Emplois du temps, absences, remplacements
     "apps.demo",         # Mode démo (données fictives réversibles)
 ]
 

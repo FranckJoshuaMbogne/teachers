@@ -29,6 +29,8 @@ export interface SessionItem {
   paused: boolean;
   can_cancel: boolean;
   can_reschedule: boolean;
+  substitute: string | null;
+  is_substitute: boolean;
 }
 
 const dayLabel = (iso: string) =>
@@ -45,7 +47,8 @@ export function NextSessionCard({ who }: { who: "parent" | "learner" | "tutor" }
       <span className="small muted">Prochain cours</span>
       <strong>{s.subject}{who !== "learner" ? ` · ${s.learner}` : ""}</strong>
       <span className="when">{dayLabel(s.start)} · {hour(s.start)}–{hour(s.end)}</span>
-      {who !== "tutor" && <span className="small muted">avec {s.tutor}</span>}
+      {who !== "tutor" && <span className="small muted">avec {s.tutor}{s.substitute ? " (remplaçant)" : ""}</span>}
+      {who === "tutor" && s.is_substitute && <span className="small muted">Remplacement</span>}
       {s.paused && <span className="small error">Séances en pause : contactez le service Teachers.</span>}
     </div>
   );
@@ -84,10 +87,11 @@ export function SessionList({ days = 14, compact = false }: { days?: number; com
                 <div className="session-main">
                   <span className="time">{hour(s.start)}</span>
                   <div>
-                    <strong>{s.subject}</strong>
+                    <strong>{s.subject}{s.substitute && (role !== "tutor" || s.is_substitute) && <span className="badge sub">Remplaçant</span>}</strong>
                     <span className="small muted">
                       {role === "tutor" ? s.learner : role === "parent" ? `${s.learner} · ${s.tutor}` : s.tutor}
                       {s.rescheduled && " · déplacée"}
+                      {s.substitute && role === "tutor" && !s.is_substitute && ` · remplacé par ${s.substitute}`}
                       {s.mode === "online" && " · en ligne"}
                     </span>
                     {s.status === "cancelled" && <span className="small error">Annulée : {s.cancel_reason}</span>}

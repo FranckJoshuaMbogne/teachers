@@ -357,3 +357,10 @@ html.mood-on .id-card strong, html.mood-on .code-card .code { color: var(--mood-
 
 .demo-ribbon { background: #F5A524; color: var(--ink); text-align: center; font-family: var(--display); font-style: italic;
   font-weight: 900; letter-spacing: 0.06em; font-size: 0.78rem; padding: 0.25rem 0.5rem; text-transform: uppercase; }
+
+/* Remplacements & absences */
+.badge.sub { margin-left: 8px; background: var(--lime); color: var(--ink); font-size: 11px; font-weight: 800;
+  padding: 2px 8px; border-radius: 999px; text-transform: uppercase; letter-spacing: .04em; vertical-align: middle; }
+.badge.status-requested { background: #FEF3C7; color: #92400E; }
+.badge.status-approved { background: #DCFCE7; color: #166534; }
+.badge.status-rejected, .badge.status-cancelled { background: #F1F5F9; color: #475569; }

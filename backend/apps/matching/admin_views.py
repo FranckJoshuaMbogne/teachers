@@ -17,10 +17,30 @@ def recommendations(request, learner_id: int):
         tutor = get_object_or_404(TutorProfile, pk=request.POST.get("tutor_id"))
         subjects = list(Subject.objects.filter(pk__in=request.POST.getlist("subject_ids")))
         try:
-            services.assign(actor=request.user, learner=learner, tutor=tutor, subjects=subjects, request=request)
+            created = services.assign(actor=request.user, learner=learner, tutor=tutor, subjects=subjects,
+                                      request=request)
             messages.success(request, f"{tutor} affecté à {learner.first_name}. Famille et tuteur sont prévenus.")
         except services.MatchingError as exc:
             messages.error(request, str(exc))
+            return redirect(request.path)
+        # Créneau régulier optionnel, saisi dans le même formulaire.
+        if request.POST.get("start_time") and request.POST.get("weekday") not in (None, ""):
+            from datetime import datetime
+
+            from apps.scheduling import services as scheduling
+
+            h, m = (int(x) for x in request.POST["start_time"].split(":"))
+            for i, a in enumerate(created):
+                try:
+                    scheduling.create_slot(actor=request.user, assignment=a, weekday=int(request.POST["weekday"]),
+                                           start_time=datetime.min.replace(hour=h, minute=m).time(),
+                                           duration_minutes=int(request.POST.get("duration") or 90))
+                    messages.success(request, f"Créneau {a.subject.name} programmé.")
+                except scheduling.SchedulingError as exc:
+                    messages.warning(request, f"Affectation faite, mais créneau {a.subject.name} refusé : {exc} "
+                                              "Ajoutez-le depuis l'emploi du temps.")
+                if i == 0:
+                    break  # un seul créneau saisi : les autres matières se planifient dans l'emploi du temps
         return redirect(request.path)
 
     assigned = {a.subject_id: a for a in learner.assignments.filter(active=True).select_related("tutor__user")}

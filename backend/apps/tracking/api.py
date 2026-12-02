@@ -81,7 +81,7 @@ def _session_for(user: User, session_id: int) -> Session:
     if s is None or not (
         (user.role == User.Role.PARENT and a.learner.parent.user_id == user.pk)
         or (user.role == User.Role.LEARNER and a.learner.user_id == user.pk)
-        or (user.role == User.Role.TUTOR and a.tutor.user_id == user.pk)
+        or (user.role == User.Role.TUTOR and (a.tutor.user_id == user.pk or s.is_taught_by(user)))
     ):
         raise HttpError(404, "Séance introuvable.")
     return s
@@ -92,7 +92,7 @@ def detail_out(s: Session, user: User) -> dict:
     r = getattr(s, "report", None)
     return {
         "id": s.pk, "subject": a.subject.label(a.learner.subsystem.code), "learner": a.learner.first_name,
-        "tutor": a.tutor.user.get_full_name(), "status": s.status, "status_label": s.get_status_display(),
+        "tutor": s.effective_tutor.user.get_full_name(), "status": s.status, "status_label": s.get_status_display(),
         "mode": s.mode, "meeting_url": s.meeting_url, "scheduled_start": _iso(s.scheduled_start),
         "actual_start": _iso(s.actual_start), "actual_end": _iso(s.actual_end),
         "duration_minutes": s.duration_minutes, "deferred_validation": s.deferred_validation,

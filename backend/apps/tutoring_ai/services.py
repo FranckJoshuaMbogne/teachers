@@ -126,7 +126,7 @@ def _fallback_report(notes: str, weak: list[str]) -> dict:
 
 def draft_report(*, tutor_user, session, notes: str) -> dict:
     """Propose un compte rendu à partir des notes brutes ; le tuteur relit et corrige avant d'envoyer."""
-    if session.assignment.tutor.user_id != tutor_user.pk:
+    if not session.is_taught_by(tutor_user):
         raise TutoringAIError("Séance introuvable.")
     notes = (notes or "").strip()
     if len(notes) < 10:
