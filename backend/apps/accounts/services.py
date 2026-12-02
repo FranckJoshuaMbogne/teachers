@@ -1,3 +1,4 @@
+import logging
 """Règles d'identité : matricules, PIN, OTP, jetons, suspension.
 
 Toute écriture sensible passe par ces fonctions (jamais directement depuis l'API
@@ -25,6 +26,8 @@ MATRICULE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
 MATRICULE_PREFIX = "TCH-"
 MATRICULE_LENGTH = 6
 WEAK_PINS = {"0000", "1111", "2222", "3333", "4444", "5555", "6666", "7777", "8888", "9999", "1234", "4321"}
+
+logger = logging.getLogger("teachers.accounts")
 
 
 class AuthError(Exception):
@@ -186,6 +189,10 @@ def reactivate_tutor(*, actor: User, tutor: User, request=None) -> None:
 
 # --- OTP SMS ---------------------------------------------------------------
 
+class OTPDeliveryError(AuthError):
+    """Le code est enregistré mais l'e-mail ou le SMS n'a pas pu être envoyé."""
+
+
 def request_otp(phone: str, purpose: str = PhoneOTP.Purpose.VERIFY_PHONE) -> None:
     """Envoie un code de vérification à 6 chiffres (par e-mail ou SMS selon VERIFICATION_CHANNEL)."""
     recent = PhoneOTP.objects.filter(phone=phone, created_at__gte=timezone.now() - timedelta(seconds=60))
@@ -204,8 +211,15 @@ def request_otp(phone: str, purpose: str = PhoneOTP.Purpose.VERIFY_PHONE) -> Non
     user = User.objects.filter(phone=phone).first()
     if user is None or not user.email:
         raise AuthError("Aucune adresse e-mail pour envoyer le code.")
-    send_mail("Votre code Teachers", message + "\n\nSi vous n'avez rien demandé, ignorez cet e-mail.",
-              None, [user.email])
+    try:
+        send_mail("Votre code Teachers", message + "\n\nSi vous n'avez rien demandé, ignorez cet e-mail.",
+                  None, [user.email])
+    except Exception as exc:  # serveur d'e-mail injoignable, mauvais réglage SMTP…
+        logger.error("Envoi du code de vérification impossible (%s) : %s", user.email, exc)
+        if settings.DEBUG:
+            logger.warning("DEV — code de vérification pour %s : %s", phone, code)
+        raise OTPDeliveryError("Votre compte est bien créé, mais l'e-mail avec le code n'a pas pu partir. "
+                               "Appuyez sur « Renvoyer le code » dans un instant.") from exc
 
 
 def mark_contact_verified(user: User) -> None:

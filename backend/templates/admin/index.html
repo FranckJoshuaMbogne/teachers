@@ -1,16 +1,32 @@
 {% extends "admin/index.html" %}
 {% load teachers_admin %}
+{% block content_title %}{% endblock %}
 {% block content %}
 {% admin_dashboard as cards %}
-<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-bottom:24px">
-  {% for c in cards %}
-  <a href="{{ c.url }}" style="display:block;padding:14px 16px;border-radius:10px;text-decoration:none;border:1px solid {% if c.urgent %}#1746a2{% else %}var(--hairline-color){% endif %};background:{% if c.urgent %}#e8eefb{% else %}var(--body-bg){% endif %}">
-    <div style="font-size:28px;font-weight:700;color:{% if c.urgent %}#1746a2{% else %}var(--body-fg){% endif %}">{{ c.count }}</div>
-    <div style="color:var(--body-quiet-color)">{{ c.label }}</div>
-  </a>
+<div class="tch-dash">
+<div class="tch-hello">
+  <div><span class="tch-kicker">Tableau de bord</span><h1>Bonjour {{ request.user.first_name|default:request.user.username }}</h1></div>
+  <span class="tch-date">{% now "l j F Y" %}</span>
+</div>
+<div class="tch-section">À traiter</div>
+{% with todo=cards|urgent_cards %}
+{% if todo %}<div class="tch-grid">
+  {% for c in todo %}<a class="tch-card urgent" href="{{ c.url }}"><span class="n">{{ c.count }}</span><span class="l">{{ c.label }}</span></a>{% endfor %}
+</div>{% else %}<div class="tch-allclear">Tout est à jour. Rien n'attend votre décision.</div>{% endif %}
+{% endwith %}
+{% with done=cards|done_cards %}{% if done %}
+<div class="tch-done"><span>À jour :</span>{% for c in done %}<a href="{{ c.url }}">{{ c.label }}</a>{% endfor %}</div>
+{% endif %}{% endwith %}
+<div class="tch-section">Activité</div>
+<div class="tch-grid">
+  {% for c in cards|calm_cards %}
+  <a class="tch-card{% if not c.count %} zero{% endif %}" href="{{ c.url }}"><span class="n">{{ c.count }}</span><span class="l">{{ c.label }}</span></a>
   {% endfor %}
 </div>
-<p style="margin:-8px 0 20px"><a href="{% url 'admin-finance-report' %}">Rapport financier du mois →</a> ·
-  <a href="{% url 'admin-chat-inbox' %}">Messagerie tuteurs →</a></p>
+<div class="tch-links">
+  <a href="{% url 'admin-finance-report' %}">Rapport financier du mois →</a>
+  <a class="ghost" href="{% url 'admin-chat-inbox' %}">Messagerie tuteurs →</a>
+</div>
+</div>
 {{ block.super }}
 {% endblock %}

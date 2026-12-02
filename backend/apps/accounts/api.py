@@ -90,8 +90,7 @@ def parent_register(request, data: ParentRegisterIn):
         )
         create_parent_profile(user)
         events.publish(events.PARENT_REGISTERED, {"parent_user_id": user.pk})
-    services.request_otp(phone)
-    return Status(201, {"detail": "Compte créé. Saisissez le code reçu par e-mail."})
+    return Status(201, {"detail": _send_first_code(phone)})
 
 
 @router.post("/parent/otp/resend", response=MessageOut, auth=None, throttle=login_throttle)
@@ -162,6 +161,15 @@ def tutor_login(request, data: PinLoginIn):
 
 # --- Étudiants (lot 7) : même parcours que les parents, code de vérification par e-mail ---------------
 
+def _send_first_code(phone: str) -> str:
+    """Le compte existe déjà : un échec d'envoi ne doit pas faire croire à l'échec de l'inscription."""
+    try:
+        services.request_otp(phone)
+    except services.OTPDeliveryError as exc:
+        return str(exc)
+    return "Compte créé. Saisissez le code reçu par e-mail."
+
+
 @router.post("/student/register", response={201: MessageOut}, auth=None, throttle=login_throttle)
 def student_register(request, data: ParentRegisterIn):
     from apps.campus.services import create_student_profile
@@ -180,8 +188,7 @@ def student_register(request, data: ParentRegisterIn):
             first_name=data.first_name.strip(), last_name=data.last_name.strip(), role=User.Role.STUDENT,
         )
         create_student_profile(user)
-    services.request_otp(phone)
-    return Status(201, {"detail": "Compte créé. Saisissez le code reçu par e-mail."})
+    return Status(201, {"detail": _send_first_code(phone)})
 
 
 @router.post("/student/otp/resend", response=MessageOut, auth=None, throttle=login_throttle)

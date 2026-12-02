@@ -28,7 +28,7 @@ def admin_dashboard():
     from apps.scheduling.models import Session
 
     def item(label, count, url, urgent=True):
-        return {"label": label, "count": count, "url": url, "urgent": urgent and count > 0}
+        return {"label": label, "count": count, "url": url, "urgent": urgent and count > 0, "todo": urgent}
 
     assigned = Assignment.objects.filter(active=True).values("learner")
     today = timezone.localdate()
@@ -88,3 +88,20 @@ def xaf(value) -> str:
         return f"{int(value):,}".replace(",", " ") + " FCFA"
     except (TypeError, ValueError):
         return value
+
+
+@register.filter
+def urgent_cards(cards):
+    return [c for c in cards if c["urgent"]]
+
+
+@register.filter
+def calm_cards(cards):
+    """Indicateurs d'activité (pas des tâches)."""
+    return [c for c in cards if not c["todo"]]
+
+
+@register.filter
+def done_cards(cards):
+    """Tâches sans rien en attente."""
+    return [c for c in cards if c["todo"] and not c["urgent"]]

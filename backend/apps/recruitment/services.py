@@ -64,7 +64,13 @@ def apply(*, data: dict, request=None) -> TutorProfile:
             TutorSkill.objects.get_or_create(tutor=tutor, subject=subjects[sk["subject_id"]], cycle=sk["cycle"])
     tutor.subjects.set(subjects.values())
     audit.log(audit.TUTOR_APPLIED, actor=user, target=user, request=request)
-    transaction.on_commit(lambda: accounts.request_otp(phone))
+    def _send_code():
+        try:
+            accounts.request_otp(phone)
+        except accounts.OTPDeliveryError:
+            pass  # candidature enregistrée ; le candidat utilisera « Renvoyer le code »
+
+    transaction.on_commit(_send_code)
     return tutor
 
 
