@@ -342,3 +342,15 @@ html.mood-on .id-card strong, html.mood-on .code-card .code { color: var(--mood-
   h1 { font-size: 2.6rem; }
 }
 .install .kicker { justify-self: start; }
+
+/* Bandeau « compte non vérifié » */
+.verify-banner { background: var(--amber-soft); border-bottom: 1px solid #F1D48A; padding: 0.6rem 1rem; color: var(--ink); }
+.verify-head { display: flex; align-items: center; gap: 0.6rem; max-width: 760px; margin: 0 auto; }
+.verify-head p { margin: 0; font-size: 0.88rem; flex: 1; }
+.verify-icon { flex: none; width: 1.4rem; height: 1.4rem; border-radius: 50%; background: #F5A524; color: var(--ink);
+  display: grid; place-items: center; font-weight: 900; font-size: 0.85rem; }
+.verify-cta { flex: none; background: var(--ink); color: #fff; border: none; border-radius: 10px; padding: 0.45rem 0.8rem; font-weight: 700; }
+.verify-form { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; max-width: 760px; margin: 0.5rem auto 0; }
+.verify-form input { flex: 1; min-width: 9rem; letter-spacing: 0.2em; font-weight: 700; }
+.verify-msg, .verify-err { max-width: 760px; margin: 0.35rem auto 0; }
+.verify-err { color: var(--red); }

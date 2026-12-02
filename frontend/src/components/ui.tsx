@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
 import { loadSession, saveSession } from "../lib/session";
 import { applyMood, useLearnerMood } from "../lib/theme";
+import { VerifyBanner } from "./VerifyBanner";
 import { Bell } from "../modules/notifications/NotificationPages";
 
 export function Shell({ title, children, onLogout = true }: { title: string; children: ReactNode; onLogout?: boolean }) {
@@ -41,6 +42,7 @@ export function Shell({ title, children, onLogout = true }: { title: string; chi
           )}
         </div>
       )}
+      {onLogout && <VerifyBanner />}
       <main className="content">
         <h1>{title}</h1>
         {pathname === "/eleve" && mood && mood.state !== "none" && mood.subject && (

@@ -4,6 +4,10 @@ export interface Session {
   token: string;
   role: Role;
   displayName: string;
+  /** Parents et étudiants : e-mail vérifié (sinon bandeau + pas de notifications envoyées). */
+  verified?: boolean;
+  /** Message à afficher une fois après l'inscription (ex. e-mail non parti). */
+  notice?: string;
 }
 
 const KEY = "teachers.session";

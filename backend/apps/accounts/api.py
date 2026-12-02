@@ -23,6 +23,8 @@ class TokenOut(Schema):
     token: str
     role: str
     display_name: str
+    contact_verified: bool = True
+    detail: str = ""
 
 
 class MessageOut(Schema):
@@ -64,14 +66,18 @@ class MeOut(Schema):
     phone: str | None
     matricule: str | None
     status: str
+    email: str = ""
+    contact_verified: bool = True
 
 
-def _token(user: User) -> dict:
+def _token(user: User, detail: str = "") -> dict:
     return {"token": services.issue_token(user), "role": user.role,
-            "display_name": user.get_full_name() or user.username}
+            "display_name": user.get_full_name() or user.username,
+            "contact_verified": user.contact_verified if user.role in ("parent", "student") else True,
+            "detail": detail}
 
 
-@router.post("/parent/register", response={201: MessageOut}, auth=None, throttle=login_throttle)
+@router.post("/parent/register", response={201: TokenOut}, auth=None, throttle=login_throttle)
 def parent_register(request, data: ParentRegisterIn):
     from apps.profiles.services import create_parent_profile
 
@@ -90,7 +96,8 @@ def parent_register(request, data: ParentRegisterIn):
         )
         create_parent_profile(user)
         events.publish(events.PARENT_REGISTERED, {"parent_user_id": user.pk})
-    return Status(201, {"detail": _send_first_code(phone)})
+    # Vérification facultative : le compte s'utilise tout de suite ; sans vérification, pas de notifications.
+    return Status(201, _token(user, _send_first_code(phone)))
 
 
 @router.post("/parent/otp/resend", response=MessageOut, auth=None, throttle=login_throttle)
@@ -124,8 +131,6 @@ def parent_login(request, data: ParentLoginIn):
         if user:
             audit.log(audit.LOGIN_FAILED, target=user, request=request, metadata={"method": "password"})
         raise AuthError("Numéro ou mot de passe incorrect.")
-    if not user.contact_verified:
-        raise AuthError("Compte non vérifié. Saisissez le code reçu par e-mail.")
     if reason := services.access_block_reason(user):
         raise HttpError(403, reason)
     return _token(user)
@@ -173,7 +178,7 @@ def _send_first_code(phone: str) -> str:
     return "Compte créé. Saisissez le code reçu par e-mail."
 
 
-@router.post("/student/register", response={201: MessageOut}, auth=None, throttle=login_throttle)
+@router.post("/student/register", response={201: TokenOut}, auth=None, throttle=login_throttle)
 def student_register(request, data: ParentRegisterIn):
     from apps.campus.services import create_student_profile
 
@@ -191,7 +196,8 @@ def student_register(request, data: ParentRegisterIn):
             first_name=data.first_name.strip(), last_name=data.last_name.strip(), role=User.Role.STUDENT,
         )
         create_student_profile(user)
-    return Status(201, {"detail": _send_first_code(phone)})
+    # Vérification facultative : le compte s'utilise tout de suite ; sans vérification, pas de notifications.
+    return Status(201, _token(user, _send_first_code(phone)))
 
 
 @router.post("/student/otp/resend", response=MessageOut, auth=None, throttle=login_throttle)
@@ -224,8 +230,6 @@ def student_login(request, data: ParentLoginIn):
         if user:
             audit.log(audit.LOGIN_FAILED, target=user, request=request, metadata={"method": "password"})
         raise AuthError("Numéro ou mot de passe incorrect.")
-    if not user.contact_verified:
-        raise AuthError("Compte non vérifié. Saisissez le code reçu par e-mail.")
     if reason := services.access_block_reason(user):
         raise HttpError(403, reason)
     return _token(user)
@@ -235,4 +239,32 @@ def student_login(request, data: ParentLoginIn):
 def me(request):
     u = request.user
     return {"id": u.pk, "role": u.role, "first_name": u.first_name, "last_name": u.last_name,
-            "phone": u.phone, "matricule": u.matricule, "status": u.status}
+            "phone": u.phone, "matricule": u.matricule, "status": u.status, "email": u.email or "",
+            "contact_verified": u.contact_verified if u.role in ("parent", "student") else True}
+
+
+class CodeIn(Schema):
+    code: str
+
+
+@router.post("/me/verify", response=MeOut, auth=any_user, throttle=login_throttle)
+def me_verify(request, data: CodeIn):
+    """Vérification facultative depuis le bandeau de l'espace parent / étudiant."""
+    u = request.user
+    if not u.phone:
+        raise AuthError("Ce compte n'a pas besoin de vérification.")
+    services.verify_otp(u.phone, data.code.strip())
+    services.mark_contact_verified(u)
+    return me(request)
+
+
+@router.post("/me/resend-code", response=MessageOut, auth=any_user, throttle=login_throttle)
+def me_resend(request):
+    u = request.user
+    if u.contact_verified or not u.phone:
+        return {"detail": "Votre compte est déjà vérifié."}
+    try:
+        services.request_otp(u.phone)
+    except services.OTPDeliveryError as exc:
+        return {"detail": str(exc)}
+    return {"detail": f"Un nouveau code a été envoyé à {u.email}."}

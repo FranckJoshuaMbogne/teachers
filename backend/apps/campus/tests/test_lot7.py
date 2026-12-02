@@ -44,9 +44,9 @@ def register_student(c):
     r = api(c, "post", "/auth/student/register", None, {"first_name": "Aïcha", "last_name": "Bello",
                                                         "phone": "655443322", "email": "aicha@example.cm",
                                                         "password": "Etudiante-2026!"})
-    assert r.status_code == 201
+    assert r.status_code == 201 and r.json()["contact_verified"] is False
     assert api(c, "post", "/auth/student/login", None,
-               {"phone": "655443322", "password": "Etudiante-2026!"}).status_code == 400  # pas encore vérifié
+               {"phone": "655443322", "password": "Etudiante-2026!"}).status_code == 200  # vérification facultative
     tok = api(c, "post", "/auth/student/verify-otp", None, {"phone": "655443322", "code": last_code()}).json()
     assert tok["role"] == "student"
     return tok["token"]

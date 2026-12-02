@@ -59,6 +59,8 @@ export interface TokenOut {
   token: string;
   role: "parent" | "learner" | "tutor" | "student";
   display_name: string;
+  contact_verified?: boolean;
+  detail?: string;
 }
 
 export interface Option {

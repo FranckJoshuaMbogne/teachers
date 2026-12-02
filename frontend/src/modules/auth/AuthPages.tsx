@@ -11,7 +11,8 @@ export const HOME_BY_ROLE = { parent: "/parent", learner: "/eleve", tutor: "/tut
 function useLogin() {
   const navigate = useNavigate();
   return (t: TokenOut) => {
-    saveSession({ token: t.token, role: t.role, displayName: t.display_name });
+    saveSession({ token: t.token, role: t.role, displayName: t.display_name,
+                  verified: t.contact_verified ?? true, notice: t.detail || undefined });
     navigate(HOME_BY_ROLE[t.role], { replace: true });
   };
 }
@@ -100,60 +101,34 @@ export function ParentLoginPage({ who = "parent" }: { who?: "parent" | "student"
 export function ParentRegisterPage({ who = "parent" }: { who?: "parent" | "student" }) {
   const login = useLogin();
   const { error, busy, run } = useSubmit();
-  const [step, setStep] = useState<"form" | "otp">("form");
   const [form, setForm] = useState({ first_name: "", last_name: "", phone: "", email: "", password: "" });
-  const [code, setCode] = useState("");
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [k]: e.target.value });
 
+  // Le compte s'utilise tout de suite ; la vérification de l'e-mail se fait ensuite depuis le bandeau.
   const register = (e: FormEvent) => {
     e.preventDefault();
-    run(async () => {
-      await api(`/auth/${who}/register`, "POST", form);
-      setStep("otp");
-    });
-  };
-  const verify = (e: FormEvent) => {
-    e.preventDefault();
-    run(async () => login(await api<TokenOut>(`/auth/${who}/verify-otp`, "POST", { phone: form.phone, code })));
+    run(async () => login(await api<TokenOut>(`/auth/${who}/register`, "POST", form)));
   };
 
   return (
     <Shell title={who === "student" ? "Créer un compte étudiant" : "Créer un compte parent"} onLogout={false}>
-      {step === "form" ? (
-        <form onSubmit={register} className="card form">
-          <div className="row">
-            <Field label="Prénom"><input value={form.first_name} onChange={set("first_name")} required /></Field>
-            <Field label="Nom"><input value={form.last_name} onChange={set("last_name")} required /></Field>
-          </div>
-          <Field label="Téléphone">
-            <input inputMode="tel" placeholder="6XX XX XX XX" value={form.phone} onChange={set("phone")} required />
-          </Field>
-          <Field label="E-mail" hint="Un code de vérification vous sera envoyé à cette adresse.">
-            <input type="email" autoComplete="email" value={form.email} onChange={set("email")} required />
-          </Field>
-          <Field label="Mot de passe" hint="8 caractères minimum.">
-            <input type="password" autoComplete="new-password" value={form.password} onChange={set("password")} required minLength={8} />
-          </Field>
-          <ErrorNote message={error} />
-          <button className="primary" disabled={busy}>Créer mon compte</button>
-        </form>
-      ) : (
-        <form onSubmit={verify} className="card form">
-          <p>Saisissez le code à 6 chiffres envoyé à {form.email}. Pensez à regarder dans les courriers indésirables.</p>
-          <Field label="Code reçu par e-mail">
-            <input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value)} required />
-          </Field>
-          <ErrorNote message={error} />
-          <button className="primary" disabled={busy}>Vérifier</button>
-          <button
-            type="button"
-            className="link"
-            onClick={() => run(async () => void (await api(`/auth/${who}/otp/resend`, "POST", { phone: form.phone })))}
-          >
-            Renvoyer le code
-          </button>
-        </form>
-      )}
+      <form onSubmit={register} className="card form">
+        <div className="row">
+          <Field label="Prénom"><input value={form.first_name} onChange={set("first_name")} required /></Field>
+          <Field label="Nom"><input value={form.last_name} onChange={set("last_name")} required /></Field>
+        </div>
+        <Field label="Téléphone">
+          <input inputMode="tel" placeholder="6XX XX XX XX" value={form.phone} onChange={set("phone")} required />
+        </Field>
+        <Field label="E-mail" hint="Un code vous sera envoyé pour activer les notifications.">
+          <input type="email" autoComplete="email" value={form.email} onChange={set("email")} required />
+        </Field>
+        <Field label="Mot de passe" hint="8 caractères minimum.">
+          <input type="password" autoComplete="new-password" value={form.password} onChange={set("password")} required minLength={8} />
+        </Field>
+        <ErrorNote message={error} />
+        <button className="primary" disabled={busy}>Créer mon compte</button>
+      </form>
     </Shell>
   );
 }

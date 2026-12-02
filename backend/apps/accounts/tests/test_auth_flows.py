@@ -64,13 +64,34 @@ def test_parent_register_verify_and_login(referential, django_capture_on_commit_
     assert OutboxEvent.objects.filter(event_type="PARENT_REGISTERED", processed_at__isnull=False).exists()
 
 
-def test_parent_login_refused_before_phone_verification(referential):
+def test_unverified_parent_can_use_platform_but_gets_no_push_or_email(referential):
+    from apps.accounts.models import User
+    from apps.notifications.models import Delivery, PushSubscription
+    from apps.notifications.services import notify
+
     c = Client()
-    post(c, "/auth/parent/register", {"first_name": "A", "last_name": "B", "phone": PHONE, "email": "a@example.cm",
-                                      "password": "Douala-2026!"})
+    r = post(c, "/auth/parent/register", {"first_name": "A", "last_name": "B", "phone": PHONE, "email": "a@example.cm",
+                                          "password": "Douala-2026!"})
+    assert r.status_code == 201 and r.json()["token"] and r.json()["contact_verified"] is False
     r = post(c, "/auth/parent/login", {"phone": PHONE, "password": "Douala-2026!"})
-    assert r.status_code == 400
-    assert "non vérifié" in r.json()["detail"]
+    assert r.status_code == 200 and r.json()["contact_verified"] is False
+    token = r.json()["token"]
+    me = c.get("/api/v1/auth/me", HTTP_AUTHORIZATION=f"Bearer {token}").json()
+    assert me["contact_verified"] is False and me["email"] == "a@example.cm"
+    user = User.objects.get(phone="+237699112233")
+    PushSubscription.objects.create(user=user, endpoint="https://push.example/1", p256dh="k", auth="a")
+    notify(user, "TEST", "Titre", "Corps", critical=True)
+    assert user.notifications.count() >= 1 and not Delivery.objects.filter(notification__user=user).exists()
+    # Vérification depuis le bandeau
+    bad = c.post("/api/v1/auth/me/verify", {"code": "000000"}, content_type="application/json",
+                 HTTP_AUTHORIZATION=f"Bearer {token}")
+    assert bad.status_code == 400
+    ok = c.post("/api/v1/auth/me/verify", {"code": last_code()}, content_type="application/json",
+                HTTP_AUTHORIZATION=f"Bearer {token}")
+    assert ok.status_code == 200 and ok.json()["contact_verified"] is True
+    user.refresh_from_db()
+    notify(user, "TEST", "Titre", "Corps", critical=True)
+    assert Delivery.objects.filter(notification__user=user, channel="push").exists()
 
 
 def test_child_creation_requires_consent(referential):

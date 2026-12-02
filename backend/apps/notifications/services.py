@@ -31,7 +31,9 @@ def notify(user, event_type: str, title: str, body: str, *, url: str = "", criti
     notif = Notification.objects.create(user=user, event_type=event_type, title=title[:120], body=body,
                                         url=url, critical=critical)
     channels = []
-    if (critical or pref.push_enabled) and user.push_subscriptions.exists():
+    # Parents et étudiants non vérifiés : la notification reste dans l'appli, mais rien n'est envoyé (ni push ni e-mail).
+    unverified = user.role in ("parent", "student") and not user.contact_verified
+    if not unverified and (critical or pref.push_enabled) and user.push_subscriptions.exists():
         channels.append(Delivery.Channel.PUSH)
     if (critical or pref.email_enabled) and user.email and user.email_verified:
         channels.append(Delivery.Channel.EMAIL)
