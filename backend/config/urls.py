@@ -4,6 +4,7 @@ from django.urls import path
 from apps.accounts import mfa
 from apps.billing.admin_views import proof_file, receipt_file
 from apps.chat import admin as chat_admin
+from apps.demo.admin_views import demo_mode
 from apps.finance.admin import finance_report
 from apps.matching.admin_views import recommendations
 from apps.recruitment.admin_views import download_document
@@ -22,6 +23,7 @@ urlpatterns = [
     path("admin/billing/preuve/<int:pk>/fichier/", proof_file, name="admin-payment-proof"),
     path("admin/billing/facture/<int:pk>/recu/", receipt_file, name="admin-receipt"),
     path("admin/finance/rapport/", finance_report, name="admin-finance-report"),
+    path("admin/mode-demo/", demo_mode, name="admin-demo"),
     path("admin/chat/", chat_admin.inbox, name="admin-chat-inbox"),
     path("admin/chat/discussion/<int:pk>/", chat_admin.thread_view, name="admin-chat-thread"),
     path("admin/chat/groupe/<int:pk>/", chat_admin.group_view, name="admin-chat-group"),

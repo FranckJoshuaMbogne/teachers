@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
 import { loadSession, saveSession } from "../lib/session";
 import { applyMood, useLearnerMood } from "../lib/theme";
+import { DemoRibbon } from "./DemoRibbon";
 import { VerifyBanner } from "./VerifyBanner";
 import { Bell } from "../modules/notifications/NotificationPages";
 
@@ -42,6 +43,7 @@ export function Shell({ title, children, onLogout = true }: { title: string; chi
           )}
         </div>
       )}
+      <DemoRibbon />
       {onLogout && <VerifyBanner />}
       <main className="content">
         <h1>{title}</h1>

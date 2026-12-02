@@ -1,12 +1,16 @@
 {% extends "admin/index.html" %}
-{% load teachers_admin %}
+{% load teachers_admin demo_tags %}
 {% block content_title %}{% endblock %}
 {% block content %}
 {% admin_dashboard as cards %}
 <div class="tch-dash">
 <div class="tch-hello">
   <div><span class="tch-kicker">Tableau de bord</span><h1>Bonjour {{ request.user.first_name|default:request.user.username }}</h1></div>
-  <span class="tch-date">{% now "l j F Y" %}</span>
+  <div class="tch-mode">{% demo_enabled as demo_on %}
+    <span class="tch-date">{% now "l j F Y" %}</span>
+    <a class="tch-mode-switch{% if demo_on %} on{% endif %}" href="{% url 'admin-demo' %}">
+      <span class="dot"></span>{% if demo_on %}Démo · revenir en réel{% else %}Réel · passer en démo{% endif %}</a>
+  </div>
 </div>
 <div class="tch-section">À traiter</div>
 {% with todo=cards|urgent_cards %}

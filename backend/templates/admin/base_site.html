@@ -1,5 +1,5 @@
 {% extends "admin/base.html" %}
-{% load static %}
+{% load static demo_tags %}
 {% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | Teachers{% endblock %}
 {% block extrahead %}{{ block.super }}
 <link rel="icon" href="{% static 'teachers/icon.png' %}">
@@ -7,7 +7,7 @@
 {% endblock %}
 {% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'teachers/admin.css' %}">{% endblock %}
 {% block branding %}
-<div id="site-name"><a href="{% url 'admin:index' %}" class="tch-brand"><span class="tch-mark">T</span><span class="tch-word">Teachers</span><span class="tch-sub">Back-office</span></a></div>
+<div id="site-name"><a href="{% url 'admin:index' %}" class="tch-brand"><span class="tch-mark">T</span><span class="tch-word">Teachers</span><span class="tch-sub">Back-office</span></a>{% demo_enabled as demo_on %}{% if demo_on %}<a class="tch-demo-tag" href="{% url 'admin-demo' %}">MODE DÉMO</a>{% endif %}</div>
 {% if user.is_anonymous %}{% include "admin/color_theme_toggle.html" %}{% endif %}
 {% endblock %}
 {% block nav-global %}{% endblock %}

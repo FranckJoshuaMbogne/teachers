@@ -354,3 +354,6 @@ html.mood-on .id-card strong, html.mood-on .code-card .code { color: var(--mood-
 .verify-form input { flex: 1; min-width: 9rem; letter-spacing: 0.2em; font-weight: 700; }
 .verify-msg, .verify-err { max-width: 760px; margin: 0.35rem auto 0; }
 .verify-err { color: var(--red); }
+
+.demo-ribbon { background: #F5A524; color: var(--ink); text-align: center; font-family: var(--display); font-style: italic;
+  font-weight: 900; letter-spacing: 0.06em; font-size: 0.78rem; padding: 0.25rem 0.5rem; text-transform: uppercase; }

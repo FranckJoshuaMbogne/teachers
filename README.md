@@ -116,6 +116,23 @@ python manage.py check_ai                            # test de la connexion IA
 
 Ne régénérez pas les clés VAPID ensuite : les téléphones déjà abonnés ne recevraient plus les notifications.
 
+## Mode démo
+
+Tableau de bord admin › « Réel · passer en démo » (ou `python manage.py demo on|off|status`). Crée un jeu de données
+fictif complet en quelques secondes : 28 familles (Douala, Yaoundé), une quarantaine d'élèves, 12 tuteurs et 3 candidats,
+3 mois de séances (dont 2 en cours), comptes rendus, évaluations, épreuves PDF, factures payées / en retard / avec amende,
+preuves de paiement à vérifier, grand livre, versements, dépenses, avis, tickets, messagerie, concours et tests blancs,
+étudiants et demandes, traces de l'IA. Aucune notification n'est envoyée. Un bandeau « MODE DÉMO » s'affiche dans
+l'admin et dans l'appli. Au retour en réel, seuls les objets de démo (et leurs fichiers) sont supprimés ;
+les données réelles et le référentiel restent intacts. Comptes : parents `Demo-Teachers-2026`, élèves PIN `2580`,
+tuteurs PIN `1357` (identifiants affichés sur la page Mode démo).
+
+## Vérification de l'e-mail (facultative)
+
+Parents et étudiants utilisent la plateforme dès l'inscription. Tant que l'e-mail n'est pas vérifié, un bandeau
+« Compte non vérifié » permet de saisir le code ; les notifications restent visibles dans l'appli mais ne sont
+envoyées ni en push ni par e-mail.
+
 ## Back-office admin
 
 `/admin/` (Django Admin) :

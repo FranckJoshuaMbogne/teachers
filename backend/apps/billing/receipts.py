@@ -2,7 +2,17 @@
 from django.utils import timezone
 from fpdf import FPDF
 
-BLUE = (23, 70, 162)
+BLUE = (31, 94, 59)  # vert forêt de la charte
+
+_SUBST = str.maketrans({"—": "-", "–": "-", "’": "'", "‘": "'", "“": '"', "”": '"', "…": "...", "\u202f": " ", "\u00a0": " "})
+
+
+class SafePDF(FPDF):
+    """Police standard (latin-1) : les caractères hors latin-1 (tirets longs, noms avec ŋ, ɛ…) ne font plus planter."""
+
+    def normalize_text(self, text):
+        text = text.translate(_SUBST).encode("latin-1", "replace").decode("latin-1")
+        return super().normalize_text(text)
 
 
 def _xaf(n: int) -> str:
@@ -10,7 +20,7 @@ def _xaf(n: int) -> str:
 
 
 def build_receipt(invoice) -> bytes:
-    pdf = FPDF(format="A4")
+    pdf = SafePDF(format="A4")
     pdf.set_auto_page_break(True, margin=18)
     pdf.add_page()
     pdf.set_font("Helvetica", "B", 22)

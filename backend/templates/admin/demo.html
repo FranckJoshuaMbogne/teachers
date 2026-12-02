@@ -1,0 +1,44 @@
+{% extends "admin/base_site.html" %}
+{% block content_title %}{% endblock %}
+{% block content %}
+<div class="tch-hello"><div><span class="tch-kicker">Plateforme</span><h1>{% if state.enabled %}Mode démo{% else %}Mode réel{% endif %}</h1></div></div>
+<div class="tch-panels">
+  <section class="tch-panel">
+    {% if state.enabled %}
+      <h3>Démo active depuis le {{ state.enabled_at|date:"j F Y à H:i" }}</h3>
+      <p>{{ count }} éléments fictifs : familles de Douala et Yaoundé, tuteurs, séances (dont 2 en cours), comptes rendus,
+        évaluations, épreuves PDF, factures, preuves de paiement à vérifier, grand livre, avis, tickets, concours,
+        tests blancs, étudiants, traces de l'IA.</p>
+      <form method="post">{% csrf_token %}
+        <input type="hidden" name="action" value="off">
+        <button class="button tch-danger" onclick="return confirm('Supprimer toutes les données de démonstration ? Les données réelles ne sont pas touchées.')">Revenir en réel</button>
+      </form>
+    {% else %}
+      <h3>Montrer la plateforme avec des données fictives</h3>
+      <p>Le mode démo crée un jeu de données complet et cohérent, sans envoyer aucune notification.
+        Vos données réelles restent en place ; au retour en réel, seules les données de démo sont supprimées.</p>
+      <form method="post">{% csrf_token %}
+        <input type="hidden" name="action" value="on">
+        <button class="button tch-go">Passer en démo</button>
+      </form>
+    {% endif %}
+  </section>
+  {% if state.enabled %}
+  <section class="tch-panel">
+    <h3>Comptes de démonstration</h3>
+    <table>
+      <thead><tr><th>Espace</th><th>Identifiant</th><th>Code</th></tr></thead>
+      <tbody>
+      {% with a=state.summary.accounts %}
+        <tr><td>Parent ({{ a.parent.name }})</td><td>{{ a.parent.login }}</td><td>{{ a.parent.password }}</td></tr>
+        <tr><td>Élève ({{ a.learner.name }})</td><td>{{ a.learner.login }}</td><td>PIN {{ a.learner.pin }}</td></tr>
+        <tr><td>Tuteur ({{ a.tutor.name }})</td><td>{{ a.tutor.login }}</td><td>PIN {{ a.tutor.pin }}</td></tr>
+        <tr><td>Étudiant ({{ a.student.name }})</td><td>{{ a.student.login }}</td><td>{{ a.student.password }}</td></tr>
+      {% endwith %}
+      </tbody>
+    </table>
+    <p class="tch-note">Tous les parents de démo : mot de passe Demo-Teachers-2026 · tous les élèves : PIN 2580 · tous les tuteurs : PIN 1357.</p>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
