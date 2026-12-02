@@ -1,0 +1,27 @@
+{% extends "admin/base_site.html" %}
+{% block content_title %}{% endblock %}
+{% block content %}
+<div class="tch-hello"><div><span class="tch-kicker">Tests de niveau</span><h1>Banque de questions</h1></div>
+  <span class="tch-date">{% if missing %}{{ missing }} matière(s) × classe(s) sans test{% else %}Tous les élèves ont leur test{% endif %}</span></div>
+<p class="tch-note">Un élève voit le bouton « Passer mon test » dès qu'il existe au moins {{ min }} questions <strong>validées</strong> pour sa matière et sa classe.
+  L'IA propose des questions en <strong>brouillon</strong> ; elles ne servent qu'après votre relecture et l'action « Valider ».</p>
+<section class="tch-panel">
+<table class="tch-mini">
+  <thead><tr><th>Matière</th><th>Classe</th><th>Élèves</th><th>Validées</th><th>Brouillons</th><th>État</th><th></th></tr></thead>
+  <tbody>
+  {% for r in rows %}<tr>
+    <td><span class="tch-dot" style="background:{{ r.subject.color }}"></span>{{ r.subject.name }}</td>
+    <td>{{ r.level.name }} <span class="tch-note">{{ r.level.subsystem.code }}</span></td>
+    <td>{{ r.learners }}</td>
+    <td>{{ r.validated }}</td>
+    <td>{% if r.drafts %}<a href="{% url 'admin:diagnostics_question_changelist' %}?status__exact=draft&subject__id__exact={{ r.subject.pk }}&levels__id__exact={{ r.level.pk }}">{{ r.drafts }} à relire →</a>{% else %}0{% endif %}</td>
+    <td>{% if r.ready %}<span class="tch-ok">✓ test ouvert</span>{% else %}<span class="tch-warn">pas encore de test</span>{% endif %}</td>
+    <td><form method="post" class="tch-inline">{% csrf_token %}
+      <input type="hidden" name="subject_id" value="{{ r.subject.pk }}"><input type="hidden" name="level_id" value="{{ r.level.pk }}">
+      <input type="number" name="count" value="10" min="3" max="15" style="width:56px">
+      <button class="button tch-go">Générer avec l'IA</button></form></td>
+  </tr>{% empty %}<tr><td colspan="7">Aucun élève inscrit pour l'instant.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</section>
+{% endblock %}

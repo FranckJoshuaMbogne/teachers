@@ -6,7 +6,7 @@ from django.utils import timezone
 
 from apps.audit import services as audit
 from apps.profiles.models import Learner
-from apps.referential.models import Exam, Subject
+from apps.referential.models import Exam, Level, Subject
 
 from .models import Diagnostic, DiagnosticSubject, PlacementTest, Question
 
@@ -192,3 +192,92 @@ def learner_profile(learner: Learner) -> list[dict]:
             "recommendation": recommendation(score, weak), "updated_at": date.isoformat() if date else None,
         })
     return rows
+
+
+# --- Banque de questions : couverture et brouillons générés par l'IA -----------------
+
+def coverage() -> list[dict]:
+    """Couples matière × classe demandés par des élèves actifs, avec l'état de la banque."""
+    from collections import Counter
+
+    from django.db.models import Count, Q
+
+    demand = Counter()
+    for lr in Learner.objects.filter(user__status="active").select_related("level").prefetch_related("subjects"):
+        for s in lr.subjects.all():
+            demand[(s.pk, lr.level_id)] += 1
+    if not demand:
+        return []
+    subjects = {s.pk: s for s in Subject.objects.filter(pk__in={k[0] for k in demand})}
+    levels = {lv.pk: lv for lv in Level.objects.filter(pk__in={k[1] for k in demand}).select_related("subsystem")}
+    rows = []
+    for (sid, lid), n in demand.items():
+        qs = Question.objects.filter(subject_id=sid, levels=lid).aggregate(
+            validated=Count("id", filter=Q(status=Question.Status.VALIDATED)),
+            drafts=Count("id", filter=Q(status=Question.Status.DRAFT)))
+        rows.append({"subject": subjects[sid], "level": levels[lid], "learners": n, **qs,
+                     "ready": qs["validated"] >= TEST_MIN_QUESTIONS})
+    rows.sort(key=lambda r: (r["ready"], -r["learners"], r["subject"].name))
+    return rows
+
+
+def _parse_questions(text: str) -> list[dict]:
+    import json
+    import re
+
+    m = re.search(r"\[.*\]", text, re.S)
+    if not m:
+        return []
+    try:
+        data = json.loads(m.group(0))
+    except ValueError:
+        return []
+    out = []
+    for d in data if isinstance(data, list) else []:
+        try:
+            choices = [str(c).strip()[:200] for c in d["choices"]]
+            idx = int(d["correct_index"])
+            st = str(d["statement"]).strip()
+        except (KeyError, TypeError, ValueError):
+            continue
+        if st and 2 <= len(choices) <= 6 and 0 <= idx < len(choices) and len(set(choices)) == len(choices):
+            out.append({"statement": st[:1500], "choices": choices, "correct_index": idx,
+                        "chapter": str(d.get("chapter") or "Général").strip()[:120],
+                        "explanation": str(d.get("explanation") or "").strip()[:800]})
+    return out
+
+
+def generate_draft_questions(*, actor, subject: Subject, level: Level, count: int = 10) -> int:
+    """Questions QCM proposées par l'IA, enregistrées en BROUILLON : un humain les relit et les valide."""
+    from apps.ai.gateway import AIUnavailable, complete
+
+    if not 3 <= count <= 15:
+        raise DiagnosticError("Entre 3 et 15 questions à la fois.")
+    existing = list(Question.objects.filter(subject=subject, levels=level).values_list("statement", flat=True)[:40])
+    system = (
+        "Tu es un professeur expérimenté du système éducatif camerounais (francophone et anglophone). "
+        "Tu rédiges des QCM de test de niveau, fidèles au programme officiel de la classe indiquée, "
+        "de difficulté progressive (bases → maîtrise), une seule bonne réponse, 4 propositions plausibles. "
+        "Réponds UNIQUEMENT par un tableau JSON, sans texte autour : "
+        '[{"chapter": "...", "statement": "...", "choices": ["...", "...", "...", "..."], '
+        '"correct_index": 0, "explanation": "..."}]. Varie la position de la bonne réponse. '
+        "Formules en texte simple (x^2, racine(2)). Pas de question qui dépend d'une figure."
+    )
+    prompt = (f"{count} questions de {subject.label(level.subsystem.code)} pour la classe {level.name} "
+              f"(sous-système {level.subsystem.code}). Couvre plusieurs chapitres du programme de cette classe.")
+    if existing:
+        prompt += "\nNe reprends pas ces questions déjà présentes :\n- " + "\n- ".join(s[:120] for s in existing)
+    try:
+        text = complete(user=actor, feature_code="question_bank", system=system,
+                        messages=[{"role": "user", "content": prompt}]).text
+    except AIUnavailable as exc:
+        raise DiagnosticError(str(exc)) from exc
+    items = _parse_questions(text)
+    if not items:
+        raise DiagnosticError("L'IA n'a pas renvoyé de questions exploitables. Réessayez.")
+    for d in items[:count]:
+        q = Question.objects.create(subject=subject, created_by=actor, status=Question.Status.DRAFT, **d)
+        q.levels.add(level)
+    audit.log("questions_generated", actor=actor, target=subject,
+              metadata={"level": level.code, "count": min(len(items), count)})
+    return min(len(items), count)

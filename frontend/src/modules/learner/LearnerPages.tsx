@@ -13,6 +13,7 @@ interface AvailableTest {
   subject: string;
   last_score_pct: number | null;
   in_progress: boolean;
+  available: boolean;
 }
 
 interface LearnerMe {
@@ -49,6 +50,8 @@ export function LearnerHome() {
             </span>
           </div>
 
+          <LevelCard tests={tests} diag={diag} />
+
           <div className="quick-links">
             <Link to="/eleve/documents" className="card quick">Docs & notes</Link>
             <Link to="/eleve/assistant" className="card quick">Assistant</Link>
@@ -71,29 +74,6 @@ export function LearnerHome() {
             </ul>
           </section>
 
-          <section>
-            <h2>Mon niveau</h2>
-            {diag && <ScoreBars rows={diag.profile} />}
-          </section>
-
-          {tests.length > 0 && (
-            <section>
-              <h2>Tests de niveau</h2>
-              <ul className="list">
-                {tests.map((t) => (
-                  <li key={t.subject_id} className="card doc-row">
-                    <span>
-                      <strong>{t.subject}</strong>
-                      {t.last_score_pct !== null && <span className="small muted"> · dernier score {t.last_score_pct} %</span>}
-                    </span>
-                    <Link className="secondary small-btn" to={`/eleve/test/${t.subject_id}`}>
-                      {t.in_progress ? "Reprendre" : t.last_score_pct === null ? "Commencer" : "Refaire"}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
 
           <section>
             <h2>Prochain cours</h2>
@@ -108,5 +88,45 @@ export function LearnerHome() {
       )}
       <HelpButton />
     </Shell>
+  );
+}
+
+
+/** Carte « Mon niveau » : le test à passer en premier, puis le diagnostic par matière. */
+function LevelCard({ tests, diag }: { tests: AvailableTest[]; diag: LearnerDiagnostic | null }) {
+  const todo = tests.find((t) => t.available && (t.in_progress || t.last_score_pct === null));
+  const hasProfile = !!diag && diag.profile.length > 0;
+  return (
+    <section className="card level-card">
+      <span className="kicker">Mon niveau</span>
+      {todo ? (
+        <>
+          <h2>{todo.in_progress ? `Termine ton test de ${todo.subject}` : `Passe ton test de ${todo.subject}`}</h2>
+          <p className="small">10 à 15 questions, environ 15 minutes. Ton tuteur s'en sert pour préparer tes cours.</p>
+          <Link className="primary big-cta" to={`/eleve/test/${todo.subject_id}`}>
+            {todo.in_progress ? "Reprendre le test" : "Passer mon test"} →
+          </Link>
+        </>
+      ) : !hasProfile ? (
+        <p className="small">Ton test de niveau arrive bientôt : l'équipe Teachers prépare les questions de ta classe.</p>
+      ) : null}
+      {hasProfile && <ScoreBars rows={diag!.profile} />}
+      {tests.length > 0 && (
+        <ul className="test-list">
+          {tests.map((t) => (
+            <li key={t.subject_id}>
+              <span>{t.subject}</span>
+              {!t.available ? (
+                <span className="small muted">bientôt</span>
+              ) : (
+                <Link className="link" to={`/eleve/test/${t.subject_id}`}>
+                  {t.in_progress ? "Reprendre" : t.last_score_pct === null ? "Commencer" : `${t.last_score_pct} % · refaire`}
+                </Link>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

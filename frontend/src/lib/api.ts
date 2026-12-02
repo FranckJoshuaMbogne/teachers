@@ -24,7 +24,7 @@ export async function api<T>(path: string, method: Method = "GET", body?: unknow
   if (res.status === 401 && session) {
     // Jeton expiré, PIN réinitialisé ou compte suspendu : retour à l'accueil.
     saveSession(null);
-    window.location.assign("/?expired=1");
+    window.location.assign("/commencer?expired=1");
     throw new ApiError(401, "Session expirée.");
   }
   const data = await res.json().catch(() => ({}));

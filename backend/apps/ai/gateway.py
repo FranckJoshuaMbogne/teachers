@@ -20,6 +20,7 @@ FEATURES = {
     "direction": ("Assistant Direction (tuteurs)", 30, 700),
     "learner_tutor": ("Assistant élève", 40, 600),
     "tutor_copilot": ("Copilote du tuteur", 30, 1200),
+    "question_bank": ("Banque de questions (brouillons pour l'admin)", 60, 3500),
 }
 
 

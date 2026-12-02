@@ -20,6 +20,7 @@ import { LearnerHome } from "./modules/learner/LearnerPages";
 import { NotificationsPage } from "./modules/notifications/NotificationPages";
 import { ApplyPage } from "./modules/recruitment/RecruitmentPages";
 import { ParentDashboard } from "./modules/parent/ParentPages";
+import { LandingPage } from "./modules/landing/LandingPage";
 import { LearnerAbsencePage, TutorAbsencesPage } from "./modules/staffing/StaffingPages";
 import { TutorHome } from "./modules/tutor/TutorPages";
 import "./styles.css";
@@ -34,19 +35,20 @@ registerSW({ immediate: true });
 void import("./lib/offline").then((m) => m.flushQueue());
 
 function RequireAuth({ children }: { children: JSX.Element }) {
-  return loadSession() ? children : <Navigate to="/" replace />;
+  return loadSession() ? children : <Navigate to="/commencer" replace />;
 }
 
 function RequireRole({ role, children }: { role: Role; children: JSX.Element }) {
   const s = loadSession();
-  return s?.role === role ? children : <Navigate to="/" replace />;
+  return s?.role === role ? children : <Navigate to="/commencer" replace />;
 }
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<HomePage />} />
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/commencer" element={<HomePage />} />
         <Route path="/parent/connexion" element={<ParentLoginPage />} />
         <Route path="/parent/inscription" element={<ParentRegisterPage />} />
         <Route path="/eleve/connexion" element={<PinLoginPage who="learner" />} />

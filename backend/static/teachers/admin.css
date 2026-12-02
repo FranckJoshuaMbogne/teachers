@@ -216,3 +216,4 @@ body.login { background: var(--tch-ink); }
 .tch-tt-block { right: auto; }
 .tch-scroll { max-height: 520px; overflow-y: auto; }
 .tch-tt-col { min-width: 140px; }
+.tch-dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; vertical-align:middle; border:1px solid rgba(14,23,38,.2); }

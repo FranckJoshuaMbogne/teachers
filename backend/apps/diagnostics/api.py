@@ -94,6 +94,7 @@ class AvailableTestOut(Schema):
     subject: str
     last_score_pct: int | None
     in_progress: bool
+    available: bool = True
 
 
 def _learner_for(user: User, learner_id: int) -> Learner:
@@ -148,12 +149,15 @@ def my_profile(request):
 @router.get("/tests", response=list[AvailableTestOut], auth=learner_only)
 def available_tests(request):
     learner = request.user.learner_profile
+    # Toutes les matières de l'élève : celles sans test encore prêt sont signalées « bientôt » plutôt que cachées.
+    ready = {s.pk for s in services.subjects_with_tests(learner)}
     out = []
-    for s in services.subjects_with_tests(learner):
+    for s in learner.subjects.all():
         last = learner.placement_tests.filter(subject=s, status=PlacementTest.Status.COMPLETED).first()
         out.append({"subject_id": s.pk, "subject": s.label(learner.subsystem.code),
-                    "last_score_pct": last.score_pct if last else None,
+                    "last_score_pct": last.score_pct if last else None, "available": s.pk in ready,
                     "in_progress": learner.placement_tests.filter(subject=s, status="started").exists()})
+    out.sort(key=lambda r: (not r["available"], r["last_score_pct"] is not None))
     return out
 
 

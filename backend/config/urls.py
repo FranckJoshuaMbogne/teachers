@@ -5,6 +5,7 @@ from apps.accounts import mfa
 from apps.billing.admin_views import proof_file, receipt_file
 from apps.chat import admin as chat_admin
 from apps.demo.admin_views import demo_mode
+from apps.diagnostics.admin_views import question_bank
 from apps.staffing.admin_views import assignment_staffing, handle_absence, timetable
 from apps.finance.admin import finance_report
 from apps.matching.admin_views import recommendations
@@ -26,6 +27,7 @@ urlpatterns = [
     path("admin/finance/rapport/", finance_report, name="admin-finance-report"),
     path("admin/mode-demo/", demo_mode, name="admin-demo"),
     path("admin/emploi-du-temps/", timetable, name="admin-timetable"),
+    path("admin/banque-questions/", question_bank, name="admin-question-bank"),
     path("admin/absences/<int:absence_id>/", handle_absence, name="admin-absence-handle"),
     path("admin/affectations/<int:assignment_id>/suivi/", assignment_staffing, name="admin-assignment-staffing"),
     path("admin/chat/", chat_admin.inbox, name="admin-chat-inbox"),

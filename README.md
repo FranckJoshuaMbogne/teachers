@@ -108,6 +108,12 @@ Le montant mensuel d'une famille se saisit sur chaque affectation (fiche élève
 - **Validation manuelle des tuteurs** : action admin « Valider manuellement » (motif obligatoire, tracé dans l'audit) quand le parcours de recrutement n'est pas complet.
 - **Groupes automatiques** : chaque tuteur validé rejoint les groupes de ses matières et de ses quartiers (et ceux qu'il ajoute ensuite). Rattrapage : `python manage.py sync_groups` ou l'action admin des groupes.
 
+## Page d'accueil et tests de niveau (livré)
+
+- **Page d'accueil publique** (`/`) : promesse, pourquoi Teachers, comment ça marche, suivi séance par séance, espace élève, offres (prix réels du catalogue), publics, FAQ, bouton « Commencer ». Le choix du profil et la connexion sont sur `/commencer`.
+- **Test de niveau côté élève** : carte « Mon niveau » en haut de l'espace élève avec « Passer mon test » ; les matières sans test sont affichées « bientôt » au lieu d'être cachées.
+- **Banque de questions** (`/admin/banque-questions/`) : couverture matière × classe des élèves inscrits, bouton « Générer avec l'IA » qui crée des questions **en brouillon** ; le test s'ouvre dès 5 questions validées.
+
 ## Installation de l'appli (PWA)
 
 Bouton « Télécharger l'appli » sur l'accueil : lance l'installation directe sur Android / Chrome / Edge, sinon affiche les étapes (Safari sur iPhone, menu Chrome…). Page `/installer` avec toutes les plateformes, à partager par WhatsApp. Badges « Google Play / App Store — bientôt ». Hébergement et publication sur les stores : `docs/deploiement-et-stores.md`.

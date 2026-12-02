@@ -83,7 +83,8 @@ def test_placement_test_requires_enough_validated_questions(referential):
     _, _, learner_token = parent_with_child(c)
     make_questions(10, status="draft")
     make_questions(4)
-    assert call(c, "get", "/diagnostics/tests", token=learner_token).json() == []
+    [row] = call(c, "get", "/diagnostics/tests", token=learner_token).json()
+    assert row["available"] is False  # matière listée « bientôt », pas cachée
     maths = Subject.objects.get(code="maths")
     r = call(c, "post", f"/diagnostics/tests/{maths.id}/start", token=learner_token)
     assert r.status_code == 400 and "pas encore disponible" in r.json()["detail"]
@@ -123,3 +124,31 @@ def test_placement_test_scoring_and_no_answer_leak(referential):
     assert profile["source"] == "test" and profile["score_pct"] == 50
     assert profile["strengths"] == ["Équations"] and profile["to_reinforce"] == ["Fractions"]
     assert Learner.objects.get(pk=learner_id).placement_tests.count() == 1
+
+
+def test_ai_drafts_questions_and_test_opens_after_validation(referential, monkeypatch):
+    from apps.ai import gateway
+    from apps.diagnostics import services
+
+    c = Client()
+    _, _, learner_token = parent_with_child(c)
+    admin = User.objects.create_superuser("root", password="x" * 12)
+    payload = json.dumps([{"chapter": "Équations", "statement": f"Résoudre 2x + {i} = {i + 4}",
+                           "choices": ["x = 1", "x = 2", "x = 3", "x = 4"], "correct_index": 1,
+                           "explanation": "2x = 4"} for i in range(6)]
+                         + [{"statement": "invalide", "choices": ["a"], "correct_index": 3}])
+    monkeypatch.setattr(gateway, "complete", lambda **kw: gateway.AIResult(text="Voici :\n" + payload, provider="t"))
+    rows = services.coverage()
+    assert len(rows) == 1 and rows[0]["learners"] == 1 and not rows[0]["ready"]
+
+    staff = Client()
+    staff.force_login(admin)
+    page = staff.get("/admin/banque-questions/")
+    assert page.status_code == 200 and "pas encore de test" in page.content.decode()
+    maths, level = Subject.objects.get(code="maths"), Level.objects.get(subsystem__code="FR", code="3E")
+    n = services.generate_draft_questions(actor=admin, subject=maths, level=level, count=10)
+    assert n == 6 and Question.objects.filter(status="draft", levels=level).count() == 6
+    assert call(c, "get", "/diagnostics/tests", token=learner_token).json()[0]["available"] is False
+    services.validate_questions(actor=admin, questions=Question.objects.filter(status="draft"))
+    assert call(c, "get", "/diagnostics/tests", token=learner_token).json()[0]["available"] is True
+    assert services.coverage()[0]["ready"]
