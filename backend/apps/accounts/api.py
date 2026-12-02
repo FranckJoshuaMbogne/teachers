@@ -97,7 +97,10 @@ def parent_register(request, data: ParentRegisterIn):
 def otp_resend(request, data: PhoneIn):
     phone = services.normalize_phone(data.phone)
     if User.objects.filter(phone=phone, role=User.Role.PARENT, phone_verified=False, email_verified=False).exists():
-        services.request_otp(phone)
+        try:
+            services.request_otp(phone)
+        except services.OTPDeliveryError as exc:
+            return {"detail": str(exc)}
     # Même réponse dans tous les cas : on ne révèle pas quels numéros sont inscrits.
     return {"detail": "Si ce compte attend une vérification, un nouveau code a été envoyé."}
 
@@ -195,7 +198,10 @@ def student_register(request, data: ParentRegisterIn):
 def student_otp_resend(request, data: PhoneIn):
     phone = services.normalize_phone(data.phone)
     if User.objects.filter(phone=phone, role=User.Role.STUDENT, phone_verified=False, email_verified=False).exists():
-        services.request_otp(phone)
+        try:
+            services.request_otp(phone)
+        except services.OTPDeliveryError as exc:
+            return {"detail": str(exc)}
     return {"detail": "Si ce compte attend une vérification, un nouveau code a été envoyé."}
 
 

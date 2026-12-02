@@ -217,7 +217,9 @@ def request_otp(phone: str, purpose: str = PhoneOTP.Purpose.VERIFY_PHONE) -> Non
     except Exception as exc:  # serveur d'e-mail injoignable, mauvais réglage SMTP…
         logger.error("Envoi du code de vérification impossible (%s) : %s", user.email, exc)
         if settings.DEBUG:
+            # Poste de développement : le code est lisible dans le terminal, on ne bloque pas le parcours.
             logger.warning("DEV — code de vérification pour %s : %s", phone, code)
+            return
         raise OTPDeliveryError("Votre compte est bien créé, mais l'e-mail avec le code n'a pas pu partir. "
                                "Appuyez sur « Renvoyer le code » dans un instant.") from exc
 
