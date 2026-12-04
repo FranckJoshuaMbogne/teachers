@@ -233,6 +233,14 @@ SCHEDULING_CANCEL_NOTICE_HOURS = int(env("SCHEDULING_CANCEL_NOTICE_HOURS", "12")
 
 # Sécurité en production
 if not DEBUG:
+    from django.core.exceptions import ImproperlyConfigured
+
+    if SECRET_KEY.startswith("dev-insecure") or len(SECRET_KEY) < 40:
+        raise ImproperlyConfigured("DJANGO_SECRET_KEY manquante ou trop courte (production).")
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    # La redirection HTTP → HTTPS est faite par Caddy ; la préinscription HSTS est facultative.
+    SILENCED_SYSTEM_CHECKS = ["security.W008", "security.W021"]
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

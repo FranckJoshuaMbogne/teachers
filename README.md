@@ -114,6 +114,12 @@ Le montant mensuel d'une famille se saisit sur chaque affectation (fiche élève
 - **Test de niveau côté élève** : carte « Mon niveau » en haut de l'espace élève avec « Passer mon test » ; les matières sans test sont affichées « bientôt » au lieu d'être cachées.
 - **Banque de questions** (`/admin/banque-questions/`) : couverture matière × classe des élèves inscrits, bouton « Générer avec l'IA » qui crée des questions **en brouillon** ; le test s'ouvre dès 5 questions validées.
 
+## Mise en production
+
+Guide pas à pas : [`docs/deploiement-production.md`](docs/deploiement-production.md) — serveur Ubuntu + Docker,
+`docker-compose.prod.yml` (Caddy avec HTTPS automatique, Django/gunicorn, Celery worker et beat, PostgreSQL, Redis),
+réglages dans `.env` (modèle : `.env.production.example`), sauvegardes `deploy/backup.sh`, mises à jour `deploy/update.sh`.
+
 ## Installation de l'appli (PWA)
 
 Bouton « Télécharger l'appli » sur l'accueil : lance l'installation directe sur Android / Chrome / Edge, sinon affiche les étapes (Safari sur iPhone, menu Chrome…). Page `/installer` avec toutes les plateformes, à partager par WhatsApp. Badges « Google Play / App Store — bientôt ». Hébergement et publication sur les stores : `docs/deploiement-et-stores.md`.
