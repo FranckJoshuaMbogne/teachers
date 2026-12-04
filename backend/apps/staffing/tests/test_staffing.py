@@ -184,7 +184,8 @@ def test_manual_validation_and_auto_groups(ctx):
 def test_timetable_admin(ctx):
     adm = Client()
     adm.force_login(ctx["admin"])
-    r = adm.get("/admin/emploi-du-temps/")
+    first = upcoming(ctx["a"])[0]
+    r = adm.get(f"/admin/emploi-du-temps/?semaine={timezone.localtime(first.scheduled_start).date().isoformat()}")
     assert r.status_code == 200 and b"tch-tt-block" in r.content
     r = adm.post("/admin/emploi-du-temps/", {"action": "add_slot", "assignment_id": ctx["a"].pk, "weekday": 5,
                                              "start_time": "09:00", "duration": 90})
